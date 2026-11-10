@@ -229,17 +229,20 @@ public:
 
   // Initialize after refinement
   void init_refine_ (
-   Index index,
    int nx, int ny, int nz,
    int num_field_blocks,
-   int num_adapt_steps,
    int narray, cello_float * array, int face_type,
-   const std::vector<int> & face_level,
-   Adapt * adapt,
-   State * state);
+   State::Type state_type);
 
-  /// Initialize Adapt class for neighbor connectivity
-  void init_adapt_(Adapt * adapt_parent);
+  /// Initialize adapt-related attributes and Adapt class for neighbor
+  /// connectivity, etc.
+  void init_adapt_(Adapt * adapt_parent,
+                   int num_adapt_steps,
+                   const std::vector<int> & face_level);
+
+  void init_adapt_neighbors_( const std::vector<int> & face_level);
+  /// Initialize neighbors if this is a root-block or sub-root block
+  void init_adapt_root_();
 
   /// Allocate buffers for Refresh operations
   void allocate_refresh_buffers_();

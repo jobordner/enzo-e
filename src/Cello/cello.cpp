@@ -565,11 +565,6 @@ namespace cello {
 
   //----------------------------------------------------------------------
 
-  int num_children(int r)
-  { return (1 << r); }
-
-  //----------------------------------------------------------------------
-
   int num_children(Block * block)
   { return block->is_leaf() ? 0 : num_children(); }
 

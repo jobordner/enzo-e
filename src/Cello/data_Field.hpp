@@ -100,6 +100,10 @@ public: // interface
   std::string field_name(int id) const throw()
   { return field_descr_->field_name(id); }
 
+  /// Return list of all fields
+  const std::vector<std::string> & field_name_list() const throw()
+  { return field_descr_->field_name_list(); }
+
   /// Return whether the field has been inserted
   bool is_field(const std::string & name) const throw()
   { return field_descr_->is_field(name); }

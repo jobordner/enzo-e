@@ -845,18 +845,16 @@ FieldMsg * FieldData::pack_field_msg_
   refresh->set_restrict(index_restrict);
 
   // Create FieldFace object
-  FieldFace * field_face = new FieldFace
+  FieldFace field_face 
     (level, refresh_type, if3, ic3, g3, refresh);
 
   Field field (cello::field_descr(), this);
 
   // Create FieldMsg with copied data and return
-  const int n = field_face->num_elements_array(field);
+  const int n = field_face.num_elements_array(field);
   FieldMsg * msg  = new (n) FieldMsg;
 
-  field_face->face_to_array(field,msg->a);
-
-  delete field_face;
+  field_face.face_to_array(field,msg->a);
 
   msg->ic3[0] = ic3[0];
   msg->ic3[1] = ic3[1];
@@ -888,13 +886,11 @@ void FieldData::unpack_field_msg_
 
   // Create FieldFace object to copy packed msg data into field
   int * ic3 = msg->ic3;
-  FieldFace * field_face = new FieldFace
+  FieldFace field_face
     (level,refresh_type, if3, ic3, g3, refresh, true);
 
   Field field ( field_descr, this);
-  field_face->array_to_face(msg->a, field);
-
-  delete field_face;
+  field_face.array_to_face(msg->a, field);
 
   delete msg;
 }

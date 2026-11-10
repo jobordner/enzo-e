@@ -75,14 +75,15 @@ void Adapt::refine_neighbor (Index index)
 {
   const bool success = delete_neighbor(index);
   if (success) {
+    const int rank = cello::rank();
     const int cxp = 2;
-    const int cyp = (rank_ >= 2) ? 2 : 1;
-    const int czp = (rank_ >= 3) ? 2 : 1;
+    const int cyp = (rank >= 2) ? 2 : 1;
+    const int czp = (rank >= 3) ? 2 : 1;
     for (int icz=0; icz<czp; icz++) {
       for (int icy=0; icy<cyp; icy++) {
         for (int icx=0; icx<cxp; icx++) {
           Index index_child = index.index_child(icx,icy,icz);
-          int adj = self_.index_.adjacency(index_child,rank_,periodicity_);
+          int adj = self_.index_.adjacency(index_child,rank,periodicity_);
           if (adj >= 0) {
             insert_neighbor(index_child);
           }
@@ -118,6 +119,7 @@ void Adapt::coarsen_neighbor (Index index)
 void Adapt::refine (const Adapt & adapt_parent, int ic3[3])
 {
   Index index_parent = adapt_parent.index();
+  const int rank = cello::rank();
 
   self_.index_ = index_parent.index_child(ic3);
 
@@ -125,7 +127,7 @@ void Adapt::refine (const Adapt & adapt_parent, int ic3[3])
   const int np = adapt_parent.neighbor_list_.size();
   for (int i=0; i<np; i++) {
     const Index index_neighbor = adapt_parent.neighbor_list_[i].index_;
-    const int adj = self_.index_.adjacency(index_neighbor,rank_,periodicity_);
+    const int adj = self_.index_.adjacency(index_neighbor,rank,periodicity_);
     if (adj >= 0) {
       insert_neighbor(index_neighbor);
     }
@@ -136,8 +138,8 @@ void Adapt::refine (const Adapt & adapt_parent, int ic3[3])
   Index index_sibling = self_.index_;
 
   index_sibling.set_level(level+1);
-  const int icyp = (rank_ >= 2 ? 2:1);
-  const int iczp = (rank_ >= 3 ? 2:1);
+  const int icyp = (rank >= 2 ? 2:1);
+  const int iczp = (rank >= 3 ? 2:1);
   for (int icz=0; icz<iczp; icz++) {
     for (int icy=0; icy<icyp; icy++) {
       for (int icx=0; icx<2; icx++) {
@@ -275,7 +277,7 @@ bool Adapt::update_bounds()
       }
 
     }
-    if (count_coarsen == cello::num_children(rank_)) {
+    if (count_coarsen == cello::num_children()) {
       // Can coarsen if all siblings can coarsen (count includes self)
       self_.level_max_ = self_.level_min_;
     }
@@ -467,7 +469,6 @@ int Adapt::data_size () const
   SIZE_VECTOR_VECTOR_TYPE(size,int,face_level_last_count_);
 
   SIZE_SCALAR_TYPE(size,bool,valid_);
-  SIZE_SCALAR_TYPE(size,int,rank_);
   SIZE_ARRAY_TYPE (size,int,periodicity_,3);
   SIZE_SCALAR_TYPE(size,int,min_level_);
   SIZE_SCALAR_TYPE(size,int,max_level_);
@@ -493,7 +494,6 @@ char * Adapt::save_data (char * buffer) const
   SAVE_VECTOR_VECTOR_TYPE(pc,int,face_level_last_count_);
 
   SAVE_SCALAR_TYPE(pc,bool,valid_);
-  SAVE_SCALAR_TYPE(pc,int,rank_);
   SAVE_ARRAY_TYPE (pc,int,periodicity_,3);
   SAVE_SCALAR_TYPE(pc,int,min_level_);
   SAVE_SCALAR_TYPE(pc,int,max_level_);
@@ -519,7 +519,6 @@ char * Adapt::load_data (char * buffer)
   LOAD_VECTOR_VECTOR_TYPE(pc,int,face_level_last_count_);
 
   LOAD_SCALAR_TYPE(pc,bool,valid_);
-  LOAD_SCALAR_TYPE(pc,int,rank_);
   LOAD_ARRAY_TYPE (pc,int,periodicity_,3);
   LOAD_SCALAR_TYPE(pc,int,min_level_);
   LOAD_SCALAR_TYPE(pc,int,max_level_);
@@ -571,7 +570,6 @@ void Adapt::copy_ (const Adapt & adapt)
   face_level_last_count_ = adapt.face_level_last_count_;
 
   valid_ =         adapt.valid_;
-  rank_ =          adapt.rank_;
   periodicity_[0] = adapt.periodicity_[0];
   periodicity_[1] = adapt.periodicity_[1];
   periodicity_[2] = adapt.periodicity_[2];

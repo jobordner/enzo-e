@@ -77,18 +77,19 @@ void Block::initialize_after_refinement(MsgRefine * msg)
 {
   PERF_START(iperf_block);
 
+  *state_ = *msg->state_;
+  state_->alloc_method (cello::problem()->num_methods());
+
   init_refine_
-    (msg->index_,
-     msg->nx_, msg->ny_, msg->nz_,
+    (msg->nx_, msg->ny_, msg->nz_,
      msg->num_field_blocks_,
-     msg->num_adapt_steps_,
      0, nullptr,
      msg->face_type_,
-     msg->face_level_,
-     msg->adapt_parent_,
-     msg->state_);
+     msg->state_->state_type());
 
-  init_adapt_(msg->adapt_parent_);
+  init_adapt_(msg->adapt_parent_,
+              msg->num_adapt_steps_,
+              msg->face_level_);
 
   apply_initial_(msg);
 
@@ -103,33 +104,21 @@ void Block::initialize_after_refinement(MsgRefine * msg)
 
 void Block::init_refine_
 (
- Index index,
  int nx, int ny, int nz,
  int num_field_blocks,
- int num_adapt_steps,
  int narray, cello_float * array, int face_type,
- const std::vector<int> & face_level,
- Adapt * adapt,
- State * state)
+ State::Type state_type)
 {
-  *state_ = *state;
-  state_->alloc_method (cello::problem()->num_methods());
 
-  adapt_step_ = num_adapt_steps;
-  adapt_ready_ = false;
-  adapt_balanced_ = false;
-  adapt_changed_ = 0;
+  // @@@@ ADAPT
 
   // Enable Charm++ AtSync() dynamic load balancing
 
   Simulation * simulation = cello::simulation();
 
-  int ibx,iby,ibz;
-  index.array(&ibx,&iby,&ibz);
-
   double xm,ym,zm;
-  lower(&xm,&ym,&zm);
   double xp,yp,zp;
+  lower(&xm,&ym,&zm);
   upper(&xp,&yp,&zp);
 
   // Allocate block data
@@ -146,49 +135,6 @@ void Block::init_refine_
 
   sync_coarsen_.reset();
   sync_coarsen_.set_stop(cello::num_children());
-
-  // Initialize neighbor face levels
-
-  const int nc = cello::num_children();
-  if (face_level.size() == 0) {
-
-    child_face_level_curr_.resize(nc*27);
-
-    adapt_.reset_face_level_curr();
-   // Compute and set the face levels of
-    int if3[3], na3[3], face_levels[27] = {};
-    size_array(na3,na3+1,na3+2);
-    ItFace it_face = this->it_face(cello::config()->adapt_min_face_rank, index_);
-    while (it_face.next(if3)) {
-      Index neighbor_index = index_.index_neighbor(if3, na3);
-      bool refine = refine_during_initialization(neighbor_index);
-      face_levels[IF3(if3)] = refine ? 1 : 0;
-    }
-    adapt_.copy_face_level_curr(face_levels);
-  } else {
-
-    child_face_level_curr_.resize(nc*face_level.size());
-
-    adapt_.copy_face_level_curr(face_level.data());
-
-  }
-
-  std::fill(child_face_level_curr_.begin(),
-            child_face_level_curr_.end(), 0);
-
-  // Initialize face level counts
-  child_face_level_curr_count_.resize(nc*27);
-  std::fill(child_face_level_curr_count_.begin(),
-            child_face_level_curr_count_.end(), -1);
-
-  child_face_level_next_count_.resize(nc*27);
-  std::fill(child_face_level_next_count_.begin(),
-            child_face_level_next_count_.end(), -1);
-
-  initialize_child_face_levels_();
-
-  adapt_.update_next_from_curr();
-  child_face_level_next_ = child_face_level_curr_;
 
   const int level = this->level();
 
@@ -207,16 +153,14 @@ void Block::init_refine_
     Refresh * refresh = new Refresh;
     refresh->add_all_data();
     refresh -> set_adaptive_timestep
-      (state_->state_type() == State::Type::Level);
+      (state_type == State::Type::Level);
 
-    FieldFace * field_face = new FieldFace
+    FieldFace field_face 
       (level, +1, if3, ic3, g3, refresh, true);
 
     // Copy refined field data
 
-    field_face -> array_to_face (array, data()->field());
-
-    delete field_face;
+    field_face.array_to_face (array, data()->field());
 
   }
 
@@ -522,9 +466,8 @@ void Block::print (FILE * fp_in) const
 
 //=====================================================================
 
-void Block::compute_derived(const std::vector< std::string>& field_list
-                            /* = std::vector< std::string>() */ ) throw ()
-/// @param      field_list     list of fields that may be derived to compute
+void Block::compute_derived(const std::vector< std::string>& field_list_in) throw ()
+/// @param      field_list_in     list of fields that may be derived to compute
 {
   // compute all derived fields on this block
 
@@ -534,38 +477,18 @@ void Block::compute_derived(const std::vector< std::string>& field_list
 
   if (nderived > 0){
 
-    Problem * problem = cello::problem();
-    Config   * config  = (Config *) cello::config();
+    const std::vector< std::string>& field_list = 
+      field_list_in.size() > 0 ? field_list_in : field.field_name_list();
 
-    // this is not a good way of doing this...
-    //   should contruct list of fields from full list
-    //   rather than copying this loop twice...
-    if (field_list.size() > 0){
-      for (size_t i = 0; i < field_list.size(); i++){
-        std::string name = field_list[i];
-        if (field.groups()->is_in(name,"derived")){
-          Compute * compute = problem->create_compute(name,
-                                                      config);
-          compute->compute(this);
-          delete compute; // must be done
-        }
-      }
-    } else{ // else check full field list and compute all
-      // derived fields
-      for(int i = 0; i < field.field_count(); i++){
-        std::string name = field.field_name(i);
-        if (field.groups()->is_in(name,"derived")){
-          // call the appropriate compute object
-          Compute * compute = problem->create_compute(name,
-                                                      config);
-          compute->compute(this);
-          delete compute; // must be done
-        }
+    for (const auto& name : field_list) {
+      if (field.groups()->is_in(name,"derived")){
+        Compute * compute = cello::problem()->create_compute
+          (name, (Config *)cello::config());
+        compute->compute(this);
+        delete compute;
       }
     }
-  } // end if derived
-
-  return;
+  }
 }
 
 //======================================================================
@@ -635,11 +558,10 @@ Block::~Block()
     refresh -> set_adaptive_timestep
       (state()->state_type() == State::Type::Level);
 
-    FieldFace * field_face = new FieldFace
+    FieldFace field_face
       ( level, -1, if3,ic3,g3,refresh, true);
 
-    field_face->face_to_array(data()->field(),&n,&array);
-    delete field_face;
+    field_face.face_to_array(data()->field(),&n,&array);
 
     const Index index_parent = index_.index_parent();
 
@@ -675,85 +597,62 @@ void Block::p_refresh_child
   PERF_START(iperf_refresh_child);
   int if3[3] = {0,0,0};
   int  g3[3] = {0,0,0};
-  Refresh * refresh = new Refresh;
-  refresh->add_all_data();
-  refresh -> set_adaptive_timestep
+  Refresh refresh;
+  refresh.add_all_data();
+  refresh.set_adaptive_timestep
     (state()->state_type() == State::Type::Level);
 
-  FieldFace * field_face = new FieldFace
-    (level() + 1, -1, if3, ic3, g3, refresh, true);
+  FieldFace field_face 
+    (level() + 1, -1, if3, ic3, g3, &refresh, false);
 
-  field_face -> array_to_face (array, data()->field());
-  delete field_face;
+  field_face.array_to_face (array, data()->field());
+
   PERF_STOP(iperf_refresh_child);
 }
 
 //----------------------------------------------------------------------
 
-void Block::init_adapt_(Adapt * adapt_parent)
+void Block::init_adapt_(Adapt * adapt_parent,
+                        int num_adapt_steps,
+                        const std::vector<int> & face_level)
 {
-  const int level = index_.level();
-  const int rank = cello::rank();
+  adapt_step_ = num_adapt_steps;
+  adapt_ready_ = false;
+  adapt_balanced_ = false;
+  adapt_changed_ = 0;
 
   int p3[3],b3[3];
   cello::hierarchy()->get_periodicity(p3,p3+1,p3+2);
   cello::hierarchy()->root_blocks(b3,b3+1,b3+2);
 
-  adapt_.set_rank(rank);
   adapt_.set_min_level(cello::min_level());
   adapt_.set_max_level(cello::max_level());
   adapt_.set_index(index_);
   adapt_.set_periodicity(p3);
   adapt_.set_valid(true);
 
+  const int level = index_.level();
+
+  // Phase I: initial neighbor levels
+
   if ( (level <= 0) && cello::is_initial_cycle() ) {
-    // If root-level (or below) block in first simulation cycle,
-    // initialize neighbors to be all adjacent root-level blocks
-    int nb3[3],np3[3],ib3[3];
-    cello::hierarchy()->root_blocks(nb3,nb3+1,nb3+2);
-    cello::hierarchy()->get_periodicity(np3,np3+1,np3+2);
-    index_.array(ib3,ib3+1,ib3+2);
-    // Initialize face index loop limits
-    int ifm3[3],ifp3[3];
-    for (int i=0; i<3; i++) {
-      if (i < rank) {
-        if (np3[i]) {
-          // If periodic then block always has neighbor
-          ifm3[i] = -1;
-          ifp3[i] = +1;
-        } else {
-          // If not periodic then no block neighbor at domain ends
-          ifm3[i] = (ib3[i] - 1 >= 0)     ? -1 : 0;
-          ifp3[i] = (ib3[i] + 1 < nb3[i]) ? +1 : 0;
-        }
-      } else {
-        // limits 0 for unused dimensions
-        ifm3[i] = ifp3[i] = 0;
-      }
-    }
-    int if3[3];
-    for (if3[2]=ifm3[2]; if3[2]<=ifp3[2]; ++if3[2]) {
-      for (if3[1]=ifm3[1]; if3[1]<=ifp3[1]; ++if3[1]) {
-        for (if3[0]=ifm3[0]; if3[0]<=ifp3[0]; ++if3[0]) {
-          if (if3[0] || if3[1] || if3[2]) { // skip self-face (0,0,0)
-            Index index_neighbor = index_.index_neighbor(if3,nb3);
-            adapt_.insert_neighbor(index_neighbor);
-          }
-        }
-      }
-    }
-  
+
+    // if root (or sub-root) block, all neighbors are same level
+    init_adapt_root_();
+
   } else if (level > 0) {
-    // else if a refined Block, initialize adapt from its incoming
-    // parent block
+
+    // else if a refined Block, initialize neighbors given parent's
+    // neighbors
     int ic3[3];
     index_.child(level,ic3,ic3+1,ic3+2);
     adapt_.refine(*adapt_parent,ic3);
+
   }
 
-  // replace neighbor blocks with their child blocks if they refine
-  // during the initialization phase.
-  int max_initial_level = cello::config()->mesh_max_initial_level;
+  // Phase II: update neighbor lists if neighbors refine during
+  // initialization
+  const int max_initial_level = cello::config()->mesh_max_initial_level;
   for (int level_i=level; level_i < max_initial_level; level_i++) {
     std::vector<Index> neighbors = adapt_.index_neighbors();
     for (int i=0; i<(int) neighbors.size(); i++) {
@@ -764,6 +663,91 @@ void Block::init_adapt_(Adapt * adapt_parent)
       }
     }
   }
+
+  init_adapt_neighbors_(face_level);
+}
+
+//----------------------------------------------------------------------
+
+void Block::init_adapt_root_()
+{
+  // If root-level (or below) block in first simulation cycle,
+  // initialize neighbors to be all adjacent root-level blocks
+  int nb3[3],np3[3],ib3[3];
+  cello::hierarchy()->root_blocks(nb3,nb3+1,nb3+2);
+  cello::hierarchy()->get_periodicity(np3,np3+1,np3+2);
+  index_.array(ib3,ib3+1,ib3+2);
+  // Initialize face index loop limits
+  int ifm3[3] = {0};
+  int ifp3[3] = {0};
+  for (int i=0; i<cello::rank(); i++) {
+    if (np3[i]) {
+      // If periodic then block always has neighbor
+      ifm3[i] = -1;
+      ifp3[i] = +1;
+    } else {
+      // If not periodic then no block neighbor at domain ends
+      ifm3[i] = (ib3[i] - 1 >= 0)     ? -1 : 0;
+      ifp3[i] = (ib3[i] + 1 < nb3[i]) ? +1 : 0;
+    }
+  }
+  int if3[3];
+  for (if3[2]=ifm3[2]; if3[2]<=ifp3[2]; ++if3[2]) {
+    for (if3[1]=ifm3[1]; if3[1]<=ifp3[1]; ++if3[1]) {
+      for (if3[0]=ifm3[0]; if3[0]<=ifp3[0]; ++if3[0]) {
+        if (if3[0] || if3[1] || if3[2]) { // skip self-face (0,0,0)
+          Index index_neighbor = index_.index_neighbor(if3,nb3);
+          adapt_.insert_neighbor(index_neighbor);
+        }
+      }
+    }
+  }
+}
+//----------------------------------------------------------------------
+
+void Block::init_adapt_neighbors_( const std::vector<int> & face_level)
+{
+  // Initialize neighbor face levels
+  const int nc = cello::num_children();
+  if (face_level.size() == 0) {
+
+    child_face_level_curr_.resize(nc*27);
+
+    adapt_.reset_face_level_curr();
+   // Compute and set the face levels of
+    int if3[3], na3[3], face_levels[27] = {};
+    size_array(na3,na3+1,na3+2);
+    ItFace it_face = this->it_face(cello::config()->adapt_min_face_rank, index_);
+    while (it_face.next(if3)) {
+      Index neighbor_index = index_.index_neighbor(if3, na3);
+      bool refine = refine_during_initialization(neighbor_index);
+      face_levels[IF3(if3)] = refine ? 1 : 0;
+    }
+    adapt_.copy_face_level_curr(face_levels);
+  } else {
+
+    child_face_level_curr_.resize(nc*face_level.size());
+
+    adapt_.copy_face_level_curr(face_level.data());
+
+  }
+
+  std::fill(child_face_level_curr_.begin(),
+            child_face_level_curr_.end(), 0);
+
+  // Initialize face level counts
+  child_face_level_curr_count_.resize(nc*27);
+  std::fill(child_face_level_curr_count_.begin(),
+            child_face_level_curr_count_.end(), -1);
+
+  child_face_level_next_count_.resize(nc*27);
+  std::fill(child_face_level_next_count_.begin(),
+            child_face_level_next_count_.end(), -1);
+
+  initialize_child_face_levels_();
+
+  adapt_.update_next_from_curr();
+  child_face_level_next_ = child_face_level_curr_;
 }
 
 //----------------------------------------------------------------------

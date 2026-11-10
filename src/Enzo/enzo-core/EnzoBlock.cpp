@@ -66,7 +66,7 @@ void EnzoBlock::initialize_after_refinement(MsgRefine * msg)
 
   // If refined block and restarting, notify file reader block is
   // created
-  const int io_reader = msg->restart_io_reader_;
+  const int io_reader = msg->restart_io_reader();
   if (io_reader >= 0) {
     proxy_io_enzo_reader[io_reader].p_block_created();
   }

@@ -54,8 +54,10 @@ public: // interface
   /// Update the Data with data stored in this message
   void update (Data * data);
 
+  int restart_io_reader() const { return restart_io_reader_; }
+
   void print();
-  
+
 public: // static methods
 
   /// Pack data to serialize
@@ -63,7 +65,7 @@ public: // static methods
 
   /// Unpack data to de-serialize
   static MsgRefine * unpack(void *);
-  
+
 protected: // attributes
 
   /// Whether destination is local or remote
@@ -74,20 +76,18 @@ protected: // attributes
 
   /// MsgRefine-specific attributes
  
-  Index index_;          // attribute-03
-  int nx_, ny_, nz_;     // attribute-04
-  int num_field_blocks_; // attribute-05
-  int num_adapt_steps_;  // attribute-06
-  int face_type_;        // attribute-08
-  std::vector<int> face_level_;   // attribute-09
+  Index index_;
+  int nx_, ny_, nz_;
+  int num_field_blocks_;
+  int num_adapt_steps_;
+  int face_type_;
+  std::vector<int> face_level_;
   /// Mesh connectivity of parent block to update child's
-  Adapt * adapt_parent_;        // attribute-11
+  Adapt * adapt_parent_;
   State * state_;
 
-public:
   /// If refining during a restart, the index of the io_reader
   int restart_io_reader_;
-protected:
 
   /// Saved Charm++ buffers for deleting after unpack()
   void * buffer_;

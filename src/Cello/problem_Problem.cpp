@@ -84,13 +84,6 @@ void Problem::pup (PUP::er &p)
 
   p | units_;
 
-  // if (pk) n=timestep_list_.size();
-  // p | n;
-  // if (up) timestep_list_.resize(n);
-  // for (int i=0; i<n; i++) {
-  //   p | timestep_list_[i]; // PUP::able
-  // }
-
   if (pk) n=method_list_.size();
   p | n;
   if (up) method_list_.resize(n);

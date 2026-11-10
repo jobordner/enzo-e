@@ -187,13 +187,13 @@ void Block::adapt_end_()
   adapt_.clear_face_counts();
   this->clear_child_face_level_counts();
 
-  const int initial_cycle = cello::config()->initial_cycle;
-  const bool is_first_cycle = (initial_cycle == state_->cycle());
   const int level_maximum = std::min
     (cello::config()->mesh_max_initial_level,
      cello::config()->mesh_max_level);
 
-  bool adapt_again = (is_first_cycle && (adapt_step_ < level_maximum));
+  bool adapt_again =
+    (cello::is_initial_cycle() && (adapt_step_ < level_maximum));
+
   adapt_step_++;
   adapt_ready_ = false;
   adapt_balanced_ = false;
@@ -201,6 +201,7 @@ void Block::adapt_end_()
   if (adapt_again) {
     control_sync_quiescence (CkIndex_Main::p_adapt_enter());
   } else {
+    adapt_step_ = 0;
     control_sync_quiescence (CkIndex_Main::p_adapt_exit());
   }
 
@@ -273,10 +274,7 @@ int Block::adapt_compute_desired_level_(int level_maximum)
       adapt = std::max(adapt,adapt_this);
     }
   }
-  const int initial_cycle = cello::config()->initial_cycle;
-  const bool is_first_cycle = (initial_cycle == state_->cycle());
-
-  if (adapt == adapt_coarsen && level > 0 && ! is_first_cycle)
+  if (adapt == adapt_coarsen && level > 0 && ! (cello::is_initial_cycle()))
     level_desired = level - 1;
   else if (adapt == adapt_refine  && level < level_maximum)
     level_desired = level + 1;

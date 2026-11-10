@@ -102,6 +102,10 @@ public: // functions
   /// Return name of the ith field
   std::string field_name(int id_field) const throw();
 
+  /// Return the list of all fields
+  const std::vector<std::string> & field_name_list() const throw()
+  { return name_; }
+
   /// Return whether the field has been inserted
   bool is_field(const std::string & name) const throw();
 

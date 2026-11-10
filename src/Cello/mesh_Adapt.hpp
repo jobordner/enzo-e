@@ -53,7 +53,6 @@ public: // interface
       face_level_next_count_(),
       face_level_last_count_(),
       valid_(false),
-      rank_(0),
       periodicity_(),
       min_level_(0),
       max_level_(0),
@@ -79,7 +78,6 @@ public: // interface
     p | face_level_next_count_;
     p | face_level_last_count_;
     p | valid_;
-    p | rank_;
     PUParray (p,periodicity_,3);
     p | min_level_;
     p | max_level_;
@@ -227,13 +225,6 @@ public: // interface
   }
 
   //======================================================================
-
-  /// Set rank. No range checking, rank must be 1 <= rank <= 3
-  inline void set_rank (int rank)
-  {
-    rank_ = rank;
-    set_valid(true);
-  }
 
   inline void set_valid (bool valid)
   { valid_ = valid; }
@@ -399,8 +390,6 @@ private: // attributes
   /// Whether this Adapt class is valid; used for resetting existing
   /// Adapt
   bool valid_;
-  /// Dimensionality of the problem
-  int rank_;
   /// Periodicity
   int periodicity_[3];
   /// Minimum refinement level
