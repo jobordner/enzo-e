@@ -606,7 +606,7 @@ void ParticleLoader::copy_dataset_to_particle_(char * data) {
   // (assumes dataset covers entire block)
   if (particle.num_particles(it) == 0) {
     particle.insert_particles(it,np);
-    enzo::simulation()->data_insert_particles(np);
+    enzo::simulation()->register_particles(np);
   }
 
   // read particle attribute

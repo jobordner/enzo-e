@@ -142,7 +142,7 @@ void Data::field_cell_width
 }
 
 //----------------------------------------------------------------------
-void Data::allocate_coalesced (int level, bool owns_array, bool coalesced) throw()
+void Data::allocate (int level, bool coalesced, bool owns_array) throw()
 {
   // allocate Block scalar storage
   scalar_data_long_double_.allocate(cello::scalar_descr_long_double());
@@ -160,7 +160,7 @@ void Data::allocate_coalesced (int level, bool owns_array, bool coalesced) throw
     field_data_[i]->init_history_time(field_descr,time);
     bool allocate_ghosts;
     field_data_[i]->allocate_permanent
-      (field_descr,coalesced,owns_array,allocate_ghosts=true);
+      (field_descr,allocate_ghosts=true,coalesced,owns_array);
   }
 }
 

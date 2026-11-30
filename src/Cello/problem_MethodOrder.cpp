@@ -78,12 +78,25 @@ MethodOrder::MethodOrder (std::string ordering,
 
 void MethodOrder::compute (Block * block) throw()
 {
+  {
+    const int np = CkNumPes();
+    const int nb = cello::hierarchy()->num_blocks_global();
+    const int nc = cello::num_children();
+    const int np_max = (nb+nc-1)/nc;
+    ASSERT3("MethodOrder::compute()",
+            "Coalesced storage requires reducing process count to below ~%d "
+            "[ ceil (%d / %d) ] to avoid hanging",
+            np_max, nb,nc,
+            (! quantize_) || (np <= np_max));
+  }
+
   double weight = weight_(block);
   // call accum_count() and accum_index() on self to initialize sync counters
+  const int count = quantize_ ? (block->is_leaf() ? 0 : 1)  : 1;
+
   int ic3[3];
   block->index().child(block->level(),ic3,cello::min_level());
   const int nc = cello::num_children(block);
-  const int count = quantize_ ? (block->is_leaf() ? 0 : 1)  : 1;
   accum_count(block,count,weight,ic3,1 + nc);
   accum_index(block,0,0,0,0,1 + 1);
 }

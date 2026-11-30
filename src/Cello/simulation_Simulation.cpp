@@ -1011,7 +1011,7 @@ void Simulation::check_msg_state_
 
 //----------------------------------------------------------------------
 
-void Simulation::data_insert_block(Block * block)
+void Simulation::register_block(Block * block)
 {
 #ifdef CELLO_DEBUG
   PARALLEL_PRINTF ("%d: ++sync_output_begin_ %d %lu\n",
@@ -1027,7 +1027,7 @@ void Simulation::data_insert_block(Block * block)
 
 //----------------------------------------------------------------------
 
-void Simulation::data_delete_block(Block * block)
+void Simulation::deregister_block(Block * block)
 {
   if (hierarchy_) {
     hierarchy_->increment_block_count(-1,block->level());
@@ -1039,14 +1039,14 @@ void Simulation::data_delete_block(Block * block)
 
 //----------------------------------------------------------------------
 
-void Simulation::data_insert_particles(int64_t count)
+void Simulation::register_particles(int64_t count)
 {
   if (hierarchy_) hierarchy_->increment_particle_count(count);
 }
 
 //----------------------------------------------------------------------
 
-void Simulation::data_delete_particles(int64_t count)
+void Simulation::deregister_particles(int64_t count)
 {
   if (hierarchy_) hierarchy_->increment_particle_count(-count);
 }

@@ -10,6 +10,8 @@
 #include "main.hpp"
 #include "charm_simulation.hpp"
 
+// #define TRACE_DATA
+
 //----------------------------------------------------------------------
 
 Block::Block (CkMigrateMessage *m)
@@ -22,13 +24,13 @@ Block::Block (CkMigrateMessage *m)
 Block::Block ( MsgType msg_type )
   : CBase_Block(),
     data_(nullptr),
-    child_data_(nullptr),
     index_(thisIndex),
     level_next_(0),
     state_(std::make_shared<State> (0, 0.0, 0.0, false)),
     index_initial_(0),
     children_(),
     sync_coarsen_(),
+    sync_coalesced_(),
     sync_count_(),
     sync_max_(),
     adapt_(),
@@ -77,15 +79,15 @@ void Block::initialize_after_refinement(MsgRefine * msg)
 {
   PERF_START(iperf_block);
 
+  // Update from MsgRefine
+
   *state_ = *msg->state_;
   state_->alloc_method (cello::problem()->num_methods());
 
-  init_refine_
-    (msg->nx_, msg->ny_, msg->nz_,
-     msg->num_field_blocks_,
-     0, nullptr,
-     msg->face_type_,
-     msg->state_->state_type());
+  init_sync_();
+
+  init_data_allocate_(msg->num_field_blocks_,
+                      msg->nx_, msg->ny_, msg->nz_);
 
   init_adapt_(msg->adapt_parent_,
               msg->num_adapt_steps_,
@@ -95,6 +97,11 @@ void Block::initialize_after_refinement(MsgRefine * msg)
 
   delete msg;
 
+  // Do not migrate the root Block (0,0,0) level (0)
+  setMigratable(! index_.is_root());
+
+  init_update_simulation_();
+
   end_initialize_();
 
   PERF_STOP(iperf_block);
@@ -102,85 +109,65 @@ void Block::initialize_after_refinement(MsgRefine * msg)
 
 //----------------------------------------------------------------------
 
-void Block::init_refine_
-(
- int nx, int ny, int nz,
- int num_field_blocks,
- int narray, cello_float * array, int face_type,
- State::Type state_type)
+void Block::init_sync_()
 {
+  sync_coarsen_.reset();
+  sync_coarsen_.set_stop(cello::num_children());
+  sync_coalesced_.reset();
+  sync_coalesced_.set_stop(cello::num_children());
+}
 
-  // @@@@ ADAPT
+//----------------------------------------------------------------------
 
-  // Enable Charm++ AtSync() dynamic load balancing
-
-  Simulation * simulation = cello::simulation();
-
+void Block::init_data_allocate_
+(int num_field_blocks, int nx, int ny, int nz)
+{
+  if (cello::config()->field_coalesced) {
+    if (level() > cello::min_level()) {
+      // level > level_min implies block has parent
+      Index index_sibling0 = index().index_sibling0(cello::min_level());
+      Block * block_root = cello::block_array()[index_sibling0].ckLocal();
+#ifdef TRACE_DATA
+      CkPrintf ("TRACE_DATA %s allocate %d %p\n",
+                name().c_str(),index().is_root_child()?1:0,
+                block_root);
+#endif
+      if (sync_coalesced_.next()) {
+#ifdef TRACE_DATA
+        CkPrintf ("TRACE_DATA %s allocate done %d/%d\n", name().c_str(),
+                  sync_coalesced_.value(),sync_coalesced_.stop());
+#endif
+      }
+    }
+  }
   double xm,ym,zm;
   double xp,yp,zp;
   lower(&xm,&ym,&zm);
   upper(&xp,&yp,&zp);
 
-  // Allocate block data
-
+  // Create Data object and allocate scalar and field data
   data_ = new Data  (nx, ny, nz,
 		     num_field_blocks,
 		     xm,xp, ym,yp, zm,zp);
 
-  data_->allocate_coalesced(thisIndex.level(),
-                            thisIndex.is_root_child(),
-                            cello::config()->field_coalesced);
+  data_->allocate(thisIndex.level(),
+                  cello::config()->field_coalesced,
+                  thisIndex.is_root_child());
+}
 
-  child_data_ = nullptr;
+//----------------------------------------------------------------------
 
-  sync_coarsen_.reset();
-  sync_coarsen_.set_stop(cello::num_children());
+void Block::init_update_simulation_()
+{
+  Simulation * simulation = cello::simulation();
 
-  const int level = this->level();
-
-  int na3[3];
-  size_array(na3,na3+1,na3+2);
-
-  int ic3[3] = {0,0,0};
-  if (level > 0) index_.child(level,ic3,ic3+1,ic3+2);
-
-  if (narray != 0) {
-
-    // Create field face of refined data from parent
-    int if3[3] = {0,0,0};
-    int g3[3];
-    cello::field_descr()->ghost_depth(0,g3,g3+1,g3+2);
-    Refresh * refresh = new Refresh;
-    refresh->add_all_data();
-    refresh -> set_adaptive_timestep
-      (state_type == State::Type::Level);
-
-    FieldFace field_face 
-      (level, +1, if3, ic3, g3, refresh, true);
-
-    // Copy refined field data
-
-    field_face.array_to_face (array, data()->field());
-
-  }
-
-  if (simulation) simulation->data_insert_block(this);
+  simulation->register_block(this);
 
   const int np = data()->particle().num_particles();
   if (np > 0) {
-    if (simulation) simulation->data_insert_particles(np);
+    simulation->register_particles(np);
   }
-
-  if (level > 0) {
-
-    control_sync_quiescence (CkIndex_Main::p_adapt_end());
-
-  }
-
-  // Do not migrate the root Block (0,0,0) level (0)
-  setMigratable(! index_.is_root());
 }
-
 //----------------------------------------------------------------------
 
 void Block::end_initialize_()
@@ -208,18 +195,6 @@ void Block::pup(PUP::er &p)
   if (up) data_ = new Data;
   p | *data_;
 
-  // child_data_ may be nullptr
-  bool allocated=(child_data_ != nullptr);
-  p|allocated;
-  if (allocated) {
-    if (up) child_data_=new Data;
-    // child_data_ guaranteed to be non-nullptr: adding check for
-    // Coverity static analysis
-    if (child_data_) p|*child_data_;
-  } else {
-    child_data_ = nullptr;
-  }
-
   p | index_;
   PUParray(p,array_,3);
   p | level_next_;
@@ -227,6 +202,7 @@ void Block::pup(PUP::er &p)
   p | index_initial_;
   p | children_;
   p | sync_coarsen_;
+  p | sync_coalesced_;
   p | sync_count_;
   p | sync_max_;
   p | adapt_;
@@ -252,9 +228,9 @@ void Block::pup(PUP::er &p)
   // SKIP method_: initialized when needed
 
   if (up) {
-    Simulation * simulation = cello::simulation();
-    if (simulation != nullptr) simulation->data_insert_block(this);
+    cello::simulation()->register_block(this);
   }
+
   p | refresh_sync_list_;
 
   int len = 0;
@@ -405,7 +381,6 @@ void Block::print (FILE * fp_in) const
 
   fprintf (fp,"%d %s PRINT_BLOCK name8_ = %s\n",ip,name_.c_str(),name8().c_str());
   fprintf (fp,"%d %s PRINT_BLOCK data_ = %p\n",ip,name_.c_str(),(void*)data_);
-  fprintf (fp,"%d %s PRINT_BLOCK child_data_ = %p\n",ip,name_.c_str(),(void*)child_data_);
 
   int v3[3];index().values(v3);
 
@@ -420,7 +395,8 @@ void Block::print (FILE * fp_in) const
   fprintf (fp,"%d %s PRINT_BLOCK children_.size() = %lu\n",ip,name_.c_str(),children_.size());
   fprintf (fp,"%d %s PRINT_BLOCK child_face_level_curr_.size() = %lu\n",ip,name_.c_str(),child_face_level_curr_.size());
   for (std::size_t i=0; i<child_face_level_curr_.size(); i++) {fprintf (fp,"%d ",child_face_level_curr_[i]);} fprintf (fp,"\n");
-  sync_coarsen_.print("PRINT_BLOCK",fp);
+  sync_coarsen_.print("PRINT_BLOCK coarsen",fp);
+  sync_coalesced_.print("PRINT_BLOCK coalesced",fp);
   fprintf (fp,"%d %s PRINT_BLOCK sync_count_ %d: ",
            ip, name_.c_str(), (int)sync_count_.size());
   for (std::size_t i=0; i<sync_count_.size(); i++) {fprintf (fp,"%d ",sync_count_[i]);} fprintf (fp,"\n");
@@ -510,7 +486,9 @@ void Block::apply_initial_(MsgRefine * msg) throw ()
       // to initialize data.
       proxy_simulation[0].p_initial_block_created();
     } else {
+
       initial_begin();
+
     }
   }
 }
@@ -578,10 +556,7 @@ Block::~Block()
   delete data_;
   data_ = 0;
 
-  delete child_data_;
-  child_data_ = 0;
-
-  if (simulation) simulation->data_delete_block(this);
+  simulation->deregister_block(this);
 
 }
 
@@ -653,14 +628,13 @@ void Block::init_adapt_(Adapt * adapt_parent,
   // Phase II: update neighbor lists if neighbors refine during
   // initialization
   const int max_initial_level = cello::config()->mesh_max_initial_level;
-  for (int level_i=level; level_i < max_initial_level; level_i++) {
-    std::vector<Index> neighbors = adapt_.index_neighbors();
-    for (int i=0; i<(int) neighbors.size(); i++) {
-      Index neighbor_index = neighbors.at(i);
-      if (neighbor_index.level() == level_i) {
-        if (refine_during_initialization(neighbor_index))
-          adapt_.refine_neighbor(neighbor_index);
-      }
+  std::vector<Index> neighbors = adapt_.index_neighbors();
+  for (Index index_neighbor : neighbors) {
+    const int level_neighbor = index_neighbor.level();
+    if (level <= level_neighbor &&
+        level_neighbor < max_initial_level) {
+      if (refine_during_initialization(index_neighbor))
+        adapt_.refine_neighbor(index_neighbor);
     }
   }
 
@@ -711,7 +685,7 @@ void Block::init_adapt_neighbors_( const std::vector<int> & face_level)
   const int nc = cello::num_children();
   if (face_level.size() == 0) {
 
-    child_face_level_curr_.resize(nc*27);
+    child_face_level_curr_.resize(nc*27, 0);
 
     adapt_.reset_face_level_curr();
    // Compute and set the face levels of
@@ -719,32 +693,25 @@ void Block::init_adapt_neighbors_( const std::vector<int> & face_level)
     size_array(na3,na3+1,na3+2);
     ItFace it_face = this->it_face(cello::config()->adapt_min_face_rank, index_);
     while (it_face.next(if3)) {
-      Index neighbor_index = index_.index_neighbor(if3, na3);
-      bool refine = refine_during_initialization(neighbor_index);
+      Index index_neighbor = index_.index_neighbor(if3, na3);
+      bool refine = refine_during_initialization(index_neighbor);
       face_levels[IF3(if3)] = refine ? 1 : 0;
     }
     adapt_.copy_face_level_curr(face_levels);
   } else {
 
-    child_face_level_curr_.resize(nc*face_level.size());
+    child_face_level_curr_.resize(nc*face_level.size(), 0);
 
     adapt_.copy_face_level_curr(face_level.data());
 
   }
 
-  std::fill(child_face_level_curr_.begin(),
-            child_face_level_curr_.end(), 0);
-
   // Initialize face level counts
-  child_face_level_curr_count_.resize(nc*27);
-  std::fill(child_face_level_curr_count_.begin(),
-            child_face_level_curr_count_.end(), -1);
 
-  child_face_level_next_count_.resize(nc*27);
-  std::fill(child_face_level_next_count_.begin(),
-            child_face_level_next_count_.end(), -1);
+  child_face_level_curr_count_.resize(nc*27, -1);
+  child_face_level_next_count_.resize(nc*27, -1);
 
-  initialize_child_face_levels_();
+  init_child_face_levels_();
 
   adapt_.update_next_from_curr();
   child_face_level_next_ = child_face_level_curr_;

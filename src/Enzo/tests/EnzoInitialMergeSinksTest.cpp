@@ -160,7 +160,7 @@ void EnzoInitialMergeSinksTest::enforce_block
       int new_particle_index = particle.insert_particles(it, 1);
 
       // Add particle to simulation
-      enzo_simulation->data_insert_particles(1);
+      enzo_simulation->register_particles(1);
       particle.index(new_particle_index,&ib,&ipp);
 
       id   = (int64_t *) particle.attribute_array(it, ia_id, ib);

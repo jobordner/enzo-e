@@ -337,7 +337,7 @@ void EnzoMethodSinkMaker::compute_ ( Block *block) throw()
   } // Loop over active cells
 
   // Add newly created sink particles to simulation.
-  enzo::simulation()->data_insert_particles(n_sinks_formed);
+  enzo::simulation()->register_particles(n_sinks_formed);
 
   // Loop over the cells which formed sink particles and set new values for density fields.
   for (decltype(cells_forming_sinks.size()) i = 0; i < cells_forming_sinks.size(); i++){

@@ -297,7 +297,7 @@ void EnzoInitialShuCollapse::enforce_block
       int ip_batch;
       int ibatch;
       particle.index(ip_block, &ibatch, &ip_batch);
-      enzo::simulation()->data_insert_particles(1);
+      enzo::simulation()->register_particles(1);
 
       // Get pointers to particle attribute arrays
       pmass = (enzo_float *) particle.attribute_array(it, ia_m, ibatch);

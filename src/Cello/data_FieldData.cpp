@@ -376,18 +376,9 @@ void FieldData::copy
 
 void FieldData::allocate_permanent
 (const FieldDescr * field_descr,
- bool ghosts_allocated ) throw()
-{
-  allocate_permanent(field_descr,false,true,ghosts_allocated);
-}
-
-//----------------------------------------------------------------------
-
-void FieldData::allocate_permanent
-(const FieldDescr * field_descr,
+ bool ghosts_allocated,
  bool coalesced_array,
- bool owns_data,
- bool ghosts_allocated) throw()
+ bool owns_data) throw()
 {
   // Error check size
 
@@ -522,10 +513,12 @@ void FieldData::deallocate_coarse (int index_field) throw()
 
 void FieldData::deallocate_permanent () throw()
 {
-  for (int ip=0; ip<array_permanent_.size(); ip++) {
-    array_permanent_[ip].clear();
+  if (owns_array_) {
+    for (int ip=0; ip<array_permanent_.size(); ip++) {
+      array_permanent_[ip].clear();
+    }
+    array_permanent_.clear();
   }
-  array_permanent_.clear();
 }
 
 //----------------------------------------------------------------------
@@ -802,7 +795,7 @@ char * FieldData::save_data (FieldDescr * field_descr,
 char * FieldData::load_data (FieldDescr * field_descr,
                              char * buffer)
 {
-  char * pc = (char *) buffer;
+  char * pc = buffer;
 
   LOAD_ARRAY_TYPE(pc,int,size_,3);
   LOAD_VECTOR_TYPE(pc,cello_float,array_permanent_);

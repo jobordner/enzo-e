@@ -297,16 +297,16 @@ public: // virtual functions
   void p_set_block_array(CProxy_Block block_array);
   
   /// Add a new Block to this local branch
-  void data_insert_block(Block *) ;
+  void register_block(Block *) ;
 
   /// Remove a Block from this local branch
-  void data_delete_block(Block *) ;
+  void deregister_block(Block *) ;
 
   /// Add a new Particle to this local branch
-  void data_insert_particles(int64_t count) ;
+  void register_particles(int64_t count) ;
 
   /// Remove a Particle from this local branch
-  void data_delete_particles(int64_t count) ;
+  void deregister_particles(int64_t count) ;
 
   void set_checkpoint(char * checkpoint)
   { strncpy (dir_checkpoint_,checkpoint,256);}

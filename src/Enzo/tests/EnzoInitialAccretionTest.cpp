@@ -241,7 +241,7 @@ void EnzoInitialAccretionTest::enforce_block
       // insert particle
       int ib,ipp  = 0;
       const int new_particle = particle.insert_particles(it, 1);
-      enzo::simulation()->data_insert_particles(1);
+      enzo::simulation()->register_particles(1);
       particle.index(new_particle,&ib,&ipp);
 
       // Get pointers to particle attribute arrays

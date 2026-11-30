@@ -84,6 +84,14 @@ public:
   /// Return offset of block in given level
   void index_level (int i3[3], int level) const;
   int index_level (int level,int axis) const;
+  /// Return the index of the "root" sibling
+  Index index_sibling0(int min_level = 0) const
+  {
+    ASSERT("Index::index_sibling()",
+           "Calling Index::index_sibling0() on Index with no parent",
+           (level() > min_level));
+    return index_parent(min_level).index_child(0,0,0,min_level);
+  }
 
   /// Whether the face is on the domain boundary
   bool is_on_boundary
@@ -100,22 +108,22 @@ public:
   /// (array (0 0 0), level 0)
   bool is_root() const;
 
-  /// Return whether this is the "root-child" index of its parent; that
-  /// is if its child index is (0,0,0)
+  /// Return whether this is the "root child" index of its parent;
+  /// that is if its child index is (0,0,0)
   bool is_root_child() const;
 
   /// Whether given `index` is a sibling (has the same parent as this Index)
   bool is_sibling (Index index, int min_level = 0) const
   {
     const int level = this->level();
-    return (level >= min_level + 1 && index.level() >= min_level + 1) ?
+    return (level > min_level && index.level() > min_level) ?
       (index_parent(min_level) == index.index_parent(min_level)) : false;
   }
   /// Whether given `index` is a "nibling" (child of a sibling of this Index)
   bool is_nibling (Index index, int min_level = 0) const
   {
     const int level = this->level();
-    return (level >= min_level + 1 && index.level() >= min_level + 2) ?
+    return (level > min_level && index.level() > min_level + 1) ?
       (index_parent(min_level) == index.index_parent(min_level).index_parent(min_level)) : false;
   }
 

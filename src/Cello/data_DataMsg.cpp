@@ -311,7 +311,7 @@ void DataMsg::update (Data * data, bool is_local, bool is_kept)
       count += particle.gather (it, 1, &pd);
     }
     if (is_kept)
-      cello::simulation()->data_insert_particles(count);
+      cello::simulation()->register_particles(count);
   }
 
   // Update fields

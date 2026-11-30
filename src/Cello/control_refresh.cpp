@@ -1503,7 +1503,7 @@ void Block::particle_scatter_neighbors_
       } // Loop over batches
     } // Loop over particle types
 
-    cello::simulation()->data_delete_particles(count);
+    cello::simulation()->deregister_particles(count);
 
   } // else
   return;

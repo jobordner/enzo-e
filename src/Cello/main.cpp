@@ -251,16 +251,6 @@ void Main::p_adapt_enter()
 
 //----------------------------------------------------------------------
 
-void Main::p_adapt_end()
-{
-  TRACE_MAIN("p_adapt_end");
-#ifdef CHARM_ENZO
-  cello::block_array().p_adapt_end();
-#endif
-}
-
-//----------------------------------------------------------------------
-
 void Main::p_adapt_update()
 {
   TRACE_MAIN("p_adapt_update");

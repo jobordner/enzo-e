@@ -396,7 +396,7 @@ void Block::adapt_refine_()
       count += particle.delete_particles (it, ib);
     }
   }
-  cello::simulation()->data_delete_particles(count);
+  cello::simulation()->deregister_particles(count);
 
   adapt_.set_valid(false);
   is_leaf_ = false;
@@ -489,7 +489,7 @@ void Block::particle_scatter_children_ (ParticleData * particle_list[],
       delete [] mask;
     }
   }
-  cello::simulation()->data_delete_particles(count);
+  cello::simulation()->deregister_particles(count);
 }
 
 //----------------------------------------------------------------------
@@ -956,7 +956,7 @@ void Block::p_adapt_delete()
 
 //======================================================================
 
-void Block::initialize_child_face_levels_()
+void Block::init_child_face_levels_()
 {
   const int  rank = cello::rank();
   const int level = this->level();

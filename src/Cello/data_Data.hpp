@@ -133,15 +133,10 @@ public: // interface
 
   //----------------------------------------------------------------------
 
-  /// Allocate all data for a block in given level
-  void allocate (int level) throw()
-  {
-    allocate_coalesced (level,true,false);
-  }
-
-  /// Allocate data for a block, but used coaleced storage for
-  /// child blocks if enabled
-  void allocate_coalesced (int level, bool owns_array, bool coalesced) throw();
+  /// Allocate data for a block, with optional coalesced storage
+  void allocate (int level,
+                 bool coalesced = false,
+                 bool owns_array = true ) throw();
 
   //----------------------------------------------------------------------
   // fields

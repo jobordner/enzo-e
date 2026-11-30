@@ -203,11 +203,9 @@ public: // interface
 
   /// Allocate storage for the permanent fields
   void allocate_permanent(const FieldDescr *,
-                          bool allocate_ghosts) throw();
-  void allocate_permanent(const FieldDescr *,
-                          bool coalesced,
-                          bool owns_array,
-                          bool allocate_ghosts) throw();
+                          bool allocate_ghosts,
+                          bool coalesced = false,
+                          bool owns_array = true) throw();
 
   /// Allocate storage for the temporary fields
   void allocate_temporary(const FieldDescr *, int id) throw ();
@@ -220,7 +218,7 @@ public: // interface
   /// Reallocate storage for the field data, e.g. when changing
   /// from ghosts to non-ghosts [ costly for large blocks ]
   void reallocate_permanent(const FieldDescr * ,
-                            bool ghosts_allocated = false) throw();
+                            bool ghosts_allocated) throw();
 
   /// Deallocate storage for the permanent fields
   void deallocate_permanent() throw();

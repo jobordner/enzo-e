@@ -83,12 +83,6 @@ public:
   inline const Data * data() const throw()
   { return data_; };
 
-  /// Return the child Data associated with this Block
-  inline Data * child_data() throw()
-  { return child_data_; };
-  inline const Data * child_data() const throw()
-  { return child_data_; };
-
   /// Return the index of the root block containing this block
   inline void index_array (int * ix, int * iy, int * iz) const throw ()
   { index_.array(ix,iy,iz); }
@@ -225,20 +219,16 @@ public:
   }
 
   /// Initialize child face levels given own face levels
-  void initialize_child_face_levels_();
-
-  // Initialize after refinement
-  void init_refine_ (
-   int nx, int ny, int nz,
-   int num_field_blocks,
-   int narray, cello_float * array, int face_type,
-   State::Type state_type);
+  void init_child_face_levels_();
 
   /// Initialize adapt-related attributes and Adapt class for neighbor
   /// connectivity, etc.
   void init_adapt_(Adapt * adapt_parent,
                    int num_adapt_steps,
                    const std::vector<int> & face_level);
+  void init_sync_();
+  void init_update_simulation_();
+  void init_data_allocate_(int num_field_blocks, int nx, int ny, int nz);
 
   void init_adapt_neighbors_( const std::vector<int> & face_level);
   /// Initialize neighbors if this is a root-block or sub-root block
@@ -917,9 +907,6 @@ protected: // attributes
   /// Mesh Data that this Block controls
   Data * data_;
 
-  /// Data for holding restricted child data
-  Data * child_data_;
-
   //--------------------------------------------------
 
   /// Index of this Block in the octree array
@@ -948,6 +935,9 @@ protected: // attributes
 
   /// Synchronization counter for coarsening
   Sync sync_coarsen_;
+
+  /// Synchronization counter for initializing coalesced storage blocks
+  Sync sync_coalesced_;
 
   /// Synchronization counters for p_control_sync
   std::vector<int>  sync_count_;

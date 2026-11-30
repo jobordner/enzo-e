@@ -196,8 +196,9 @@ void Block::control_sync (int entry_point, int sync_type, int id_sync,
 
 void Block::control_sync_quiescence (int entry_point)
 {
-  if (index_.is_root())
+  if (index_.is_root()) {
     CkStartQD(CkCallback (entry_point,proxy_main));
+  }
 }
 
 //----------------------------------------------------------------------

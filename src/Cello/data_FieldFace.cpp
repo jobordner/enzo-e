@@ -483,6 +483,7 @@ char * FieldFace::load_data (char * buffer)
   LOAD_ARRAY_TYPE(p,int,ghost_,3);
   LOAD_ARRAY_TYPE(p,int,child_,3);
   LOAD_OBJECT_PTR_TYPE(p,Refresh,refresh_);
+  new_refresh_ = true;
 
   ASSERT2("FieldFace::save_data()",
           "Buffer has size %ld but expecting size %d",

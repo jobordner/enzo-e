@@ -373,7 +373,7 @@ void EnzoMethodMergeSinks::compute_(Block * block)
   // Now we delete non-local particles, i.e. particles with positions out-of-bounds
   // of the block.
   int delete_count = enzo_block->delete_non_local_particles_(it);
-  cello::simulation()->data_delete_particles(delete_count);
+  cello::simulation()->deregister_particles(delete_count);
 
 #ifdef DEBUG_MERGESINKS
   CkPrintf("Block %s: After deletion, num_particles = %d \n",

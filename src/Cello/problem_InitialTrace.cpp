@@ -71,7 +71,7 @@ void InitialTrace::uniform_placement_
   const int npn = nx/dx_*ny/dy_*nz/dz_;
   
   particle.insert_particles (it,npn);
-  cello::simulation()->data_insert_particles(npn);
+  cello::simulation()->register_particles(npn);
 
   // Initialize particle positions
 
@@ -223,7 +223,7 @@ void InitialTrace::density_placement_
   const int it = particle.type_index(name_);
 
   particle.insert_particles (it,np);
-  cello::simulation()->data_insert_particles(np);
+  cello::simulation()->register_particles(np);
   
   const int ia_id = particle.attribute_index(it,"id");
   const int ia_x = particle.attribute_index (it,"x");

@@ -360,7 +360,7 @@ public: // interface
   }
 
   /// Allocate storage for the field data
-  void allocate_permanent(bool ghosts_allocated = false) throw()
+  void allocate_permanent(bool ghosts_allocated) throw()
   { field_data_->allocate_permanent(field_descr_,ghosts_allocated); }
 
   /// Allocate storage for the temporary fields
@@ -390,7 +390,7 @@ public: // interface
   
   /// Reallocate storage for the field data, e.g. when changing
   /// from ghosts to non-ghosts [ costly for large blocks ]
-  void reallocate_permanent(bool ghosts_allocated = false) throw()
+  void reallocate_permanent(bool ghosts_allocated) throw()
   { field_data_->reallocate_permanent(field_descr_,ghosts_allocated); }
 
   /// Deallocate storage for the field data

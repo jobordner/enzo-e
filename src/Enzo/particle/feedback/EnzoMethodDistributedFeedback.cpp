@@ -776,7 +776,7 @@ void EnzoMethodDistributedFeedback::compute_ (Block * block)
     CkPrintf("DistributedFeedback (%s) ------------1------------ Number of local / total particles : %i %i\n",enzo_block->name().c_str(),particle.num_local_particles(it), particle.num_particles(it));
 #endif
     int delete_count = enzo_block->delete_non_local_particles_(it);
-    cello::simulation()->data_delete_particles(delete_count);
+    cello::simulation()->deregister_particles(delete_count);
 #ifdef DEBUG_FEEDBACK
     CkPrintf("DistributedFeedback (%s) ------------2------------ Number of local / total particles : %i %i\n",enzo_block->name().c_str(),particle.num_local_particles(it), particle.num_particles(it));
 #endif
