@@ -11,6 +11,8 @@
 #include "cello.hpp"
 #include "charm.hpp"
 
+#include <sys/stat.h>
+
 #include "_parallel.hpp"
 #include "_monitor.hpp"
 #include "_performance.hpp"

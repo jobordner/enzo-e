@@ -147,7 +147,7 @@ public: // interface
   /// Return the array containing all fluxes for the Block
   cello_float * flux_array ()
   { return flux_vector_.data(); }
-  
+
   //--------------------------------------------------
 
   /// Return the number of bytes required to serialize the data object

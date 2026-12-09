@@ -5,7 +5,6 @@ if(NOT __processedUserDefaults)
 
   message(STATUS "Loading machine configuration for generic Linux machine with GCC stack.\n")
 
-  
   # Setting compilers
   set(CMAKE_CXX_COMPILER g++ CACHE STRING "")
   set(CMAKE_C_COMPILER gcc CACHE STRING "")
@@ -14,7 +13,7 @@ if(NOT __processedUserDefaults)
   # PPM solver
   set(CMAKE_Fortran_FLAGS "-ffixed-line-length-132" CACHE STRING "Default Fortran flags")
 
-  set(__ARCH_C_OPT_FLAGS "-O3 -Wall -g")
+  set(__ARCH_C_OPT_FLAGS "-O3 -Wall -g ")
   #  -fsanitize=address -fsanitize=leak -Wall -Wshadow -Wconversion -Wpedantic
   set(CMAKE_C_FLAGS_RELEASE "${__ARCH_C_OPT_FLAGS}")
   set(CMAKE_C_FLAGS_RELWITHDEBINFO "-g ${__ARCH_C_OPT_FLAGS}")

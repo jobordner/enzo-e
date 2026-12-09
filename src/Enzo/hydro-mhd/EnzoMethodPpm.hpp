@@ -32,30 +32,12 @@ public: // interface
       pressure_free_(false),
       steepening_(false),
       use_minimum_pressure_support_(false),
-      minimum_pressure_support_parameter_(0.0)
+      minimum_pressure_support_parameter_(0.0),
+      use_gpu_(false)
   {}
 
   /// CHARM++ Pack / Unpack function
   void pup (PUP::er &p);
-
-private:
-
-  /// This method does most of the heavy-lifting
-  ///
-  /// @note
-  /// This is only a static method for historical reasons. Feel free to better
-  /// integrate this with the rest of the class
-  static int SolveHydroEquations(EnzoBlock& block,
-                                 enzo_float time,
-                                 enzo_float dt,
-                                 bool comoving_coordinates,
-                                 bool single_flux_array,
-                                 bool diffusion,
-                                 int flattening,
-                                 bool pressure_free,
-                                 bool steepening,
-                                 bool use_minimum_pressure_support,
-                                 enzo_float minimum_pressure_support_parameter);
 
 public: // virtual methods
 
@@ -65,7 +47,54 @@ public: // virtual methods
   /// Compute maximum timestep for this method
   virtual double timestep ( Block * block) throw();
 
-protected: // interface
+protected: // methods
+
+  void allocate_fluxes_(Block * block, bool single_flux_array);
+
+  void update_dual_energy_(Block * block);
+
+  void get_color_offsets_
+  (Field field, int nc, int m,
+   std::vector<int> & color_offsets,
+   std::vector<enzo_float> & color_field_list);
+
+  void get_fields_
+  (Field field, int m,
+   enzo_float ** de, enzo_float ** te, enzo_float ** ie,
+   enzo_float ** vx, enzo_float ** vy, enzo_float ** vz,
+   enzo_float ** ax, enzo_float ** ay, enzo_float ** az);
+
+  void get_fluid_properties
+  ( enzo_float * gamma,
+    enzo_float *dual_eta1,
+    enzo_float *dual_eta2,
+    int * idual);
+
+  int set_minimum_support_
+  ( EnzoBlock * block,
+    enzo_float &MinimumSupportEnergyCoefficient,
+    enzo_float minimum_pressure_support_parameter,
+    bool comoving_coordinates);
+
+  void set_field_floors_
+  (Field field, int m, int nc, enzo_float * density,
+   enzo_float * density_floor,
+   enzo_float * pressure_floor,
+   std::vector<enzo_float> & color_field_list);
+
+  void prepare_array_
+  (Block * block,int nc,
+   int mx, int my, int mz,
+   int gx, int gy, int gz,
+   int single_flux_array,
+   int * array, enzo_float * temp,
+   enzo_float ** flux_array,
+   int **leftface, int **rightface, int **istart, int **jstart,
+   int **iend, int **jend, int **dindex, int **Eindex,
+   int **uindex, int **vindex, int **windex, int **geindex, int **colindex,
+   int * l3, int * u3);
+
+  protected: // attributes
 
   bool comoving_coordinates_;
   bool store_fluxes_for_corrections_;
@@ -79,6 +108,8 @@ protected: // interface
   // PhysicsFluidProps or EnzoFluidFloorsConfig
   bool use_minimum_pressure_support_;
   enzo_float minimum_pressure_support_parameter_;
+
+  bool use_gpu_;
 };
 
 #endif /* ENZO_ENZO_METHOD_PPM_HPP */

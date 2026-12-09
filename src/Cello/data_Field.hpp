@@ -83,7 +83,6 @@ public: // interface
     throw()
   { field_descr_->set_ghost_depth(id,gx,gy,gz); }
 
-
   /// Insert a new field
   int insert_permanent(const std::string & name) throw()
   { return field_descr_->insert_permanent(name); }
@@ -226,6 +225,11 @@ public: // interface
   /// the active zone)
   int size(int * nx = 0, int * ny = 0, int * nz = 0) const throw()
   { return field_data_->size(nx,ny,nz); }
+
+  int attributes (int id_field,
+                  int * mx, int * my, int * mz,
+                  int * gx, int * gy, int * gz) const throw()
+  { return field_data_->attributes(field_descr_,id_field, mx,my,mz,gx,gy,gz); }
 
   /// Return dimensions of fields on the data, without assuming that it is
   /// cell-centered. This always includes ghost zones (regardless of whether

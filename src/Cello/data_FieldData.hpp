@@ -46,6 +46,13 @@ public: // interface
   /// whether they've been allocated).
   int dimensions(const FieldDescr *, int id_field,
                  int * mx = 0, int * my = 0, int * mz = 0) const throw();
+  int attributes(const FieldDescr * field_descr, int id_field,
+                 int * mx, int * my, int * mz,
+                 int * gx, int * gy, int * gz) const throw()
+  {
+    field_descr->ghost_depth(id_field,gx,gy,gz);
+    return dimensions(field_descr,id_field,mx,my,mz);
+  }
 
   /// Return size of fields on the data, assuming centered (this only includes
   /// the active zone)

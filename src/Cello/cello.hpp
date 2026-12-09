@@ -17,26 +17,6 @@
 // SYSTEM INCLUDES
 //----------------------------------------------------------------------
 
-// (check CMakeLists.txt to check to see if headers in the associated
-//  precompiled header needs to change whenever any of these include statements
-//  are removed - the precompiled header should only contain a subset of them)
-#include <execinfo.h>
-#include <math.h>
-#include <stdio.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-
-#include <cstdlib>
-#include <map>
-#include <memory>
-#include <random>
-#include <set>
-#include <stdexcept>
-#include <string>
-#include <type_traits> // std::remove_cv, std::is_same_v
-#include <vector>
-
 #include <charm++.h>
 
 #include "pup_stl.h"

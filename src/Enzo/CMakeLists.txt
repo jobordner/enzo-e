@@ -94,6 +94,9 @@ add_subdirectory(gravity)
 # define the Enzo::hydro-mhd target
 add_subdirectory(hydro-mhd)
 
+# define the Enzo::gpu target
+add_subdirectory(gpu)
+
 # define the Enzo::initial target
 add_subdirectory(initial)
 
@@ -126,6 +129,7 @@ add_subdirectory(utils)
 target_link_libraries(enzo
   PUBLIC Enzo::assorted Enzo::chemistry Enzo::cosmology Enzo::fluid-props
   PUBLIC Enzo::gravity Enzo::hydro-mhd Enzo::initial Enzo::io Enzo::mesh
+  PUBLIC Enzo::gpu 
   PUBLIC Enzo::particle Enzo::tests Enzo::utils
   PUBLIC Enzo::inference
 

@@ -22,10 +22,9 @@ add_subdirectory(toolkit) # define Enzo::hydro-mhd_toolkit
 add_library(Enzo_hydro-mhd
   hydro-mhd.hpp
   EnzoMethodMHDVlct.cpp EnzoMethodMHDVlct.hpp
-  EnzoMethodPpm.cpp EnzoMethodPpm.hpp EnzoMethodPpm_SolveHydroEquations.cpp
+  EnzoMethodPpm.cpp EnzoMethodPpm.hpp
   EnzoMethodPpml.cpp EnzoMethodPpml.hpp EnzoMethodPpml_SolveMHDEquations.cpp
   EnzoMHDIntegratorStageCommands.cpp EnzoMHDIntegratorStageCommands.hpp
-  SetMinimumSupport.cpp SetMinimumSupport.hpp
 )
 add_library(Enzo::hydro-mhd ALIAS Enzo_hydro-mhd)
 
