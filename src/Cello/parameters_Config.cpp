@@ -85,7 +85,6 @@ void Config::pup (PUP::er &p)
   // Initial
 
   p | num_initial;
-  p | initial_nested_ics;
   p | initial_list;
   p | initial_cycle;
   p | initial_time;
@@ -611,7 +610,6 @@ void Config::read_initial_ (Parameters * p) throw()
   TRACE("Parameters: Initial");
   initial_cycle = p->value_integer("Initial:cycle",0);
   initial_time  = p->value_float  ("Initial:time",0.0);
-  initial_nested_ics = p->value_logical ("Initial:nested_ics",false);
 
   num_initial = p->list_length("Initial:list");
 
@@ -629,13 +627,6 @@ void Config::read_initial_ (Parameters * p) throw()
 
   initial_restart      = p->value_logical ("Initial:restart",false);
   initial_restart_dir  = p->value_string  ("Initial:restart_dir","");
-
-  // OVERRIDE Initial:nested_ics required for restart
-  // this is needed to synchronize initialization of Blocks by level
-
-  if (initial_restart) {
-    initial_nested_ics = true;
-  }
 
   // InitialTrace
   initial_trace_name = p->value_string ("Initial:trace:name","trace");

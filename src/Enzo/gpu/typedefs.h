@@ -49,138 +49,138 @@ typedef int mhd_ct_method;
 typedef long_int forcing_type;
 #endif
 
-const field_type 
-  Density         = 0,
-  TotalEnergy     = 1,
-  InternalEnergy  = 2,
-  Pressure        = 3,
-  Velocity1       = 4,
-  Velocity2       = 5,
-  Velocity3       = 6,
-  ElectronDensity = 7,
-  HIDensity       = 8,
-  HIIDensity      = 9,
-  HeIDensity      = 10,
-  HeIIDensity     = 11,
-  HeIIIDensity    = 12,
-  HMDensity       = 13,
-  H2IDensity      = 14,
-  H2IIDensity     = 15,
-  DIDensity       = 16,
-  DIIDensity      = 17,
-  HDIDensity      = 18,
-  SNColour        = 19,
-  Metallicity     = 20,
-  ExtraType0      = 21,
-  ExtraType1      = 22,
-  kphHI           = 23,
-  PhotoGamma      = 24,
-  kphHeI          = 25,
-  gammaHeI        = 26,
-  kphHeII         = 27,
-  gammaHeII       = 28,
-  kdissH2I        = 29,
-  GravPotential   = 30,
-  Acceleration0   = 31,
-  Acceleration1   = 32,
-  Acceleration2   = 33,
-  RadPressure0    = 34,
-  RadPressure1    = 35,
-  RadPressure2    = 36,
-  Emissivity0     = 37,
+/* const field_type  */
+/*   Density         = 0, */
+/*   TotalEnergy     = 1, */
+/*   InternalEnergy  = 2, */
+/*   Pressure        = 3, */
+/*   Velocity1       = 4, */
+/*   Velocity2       = 5, */
+/*   Velocity3       = 6, */
+/*   ElectronDensity = 7, */
+/*   HIDensity       = 8, */
+/*   HIIDensity      = 9, */
+/*   HeIDensity      = 10, */
+/*   HeIIDensity     = 11, */
+/*   HeIIIDensity    = 12, */
+/*   HMDensity       = 13, */
+/*   H2IDensity      = 14, */
+/*   H2IIDensity     = 15, */
+/*   DIDensity       = 16, */
+/*   DIIDensity      = 17, */
+/*   HDIDensity      = 18, */
+/*   SNColour        = 19, */
+/*   Metallicity     = 20, */
+/*   ExtraType0      = 21, */
+/*   ExtraType1      = 22, */
+/*   kphHI           = 23, */
+/*   PhotoGamma      = 24, */
+/*   kphHeI          = 25, */
+/*   gammaHeI        = 26, */
+/*   kphHeII         = 27, */
+/*   gammaHeII       = 28, */
+/*   kdissH2I        = 29, */
+/*   GravPotential   = 30, */
+/*   Acceleration0   = 31, */
+/*   Acceleration1   = 32, */
+/*   Acceleration2   = 33, */
+/*   RadPressure0    = 34, */
+/*   RadPressure1    = 35, */
+/*   RadPressure2    = 36, */
+/*   Emissivity0     = 37, */
 
-/* these pseudo-fields are used to access grid data 
-   the "g" prefix is to avoid namespace conflict */
+/* /\* these pseudo-fields are used to access grid data  */
+/*    the "g" prefix is to avoid namespace conflict *\/ */
 
-  gParticlePosition     = 37,
-  gParticleVelocity     = 38,
-  gParticleMass         = 39,
-  gParticleAcceleration = 40,
-  gParticleNumber       = 41,
-  gParticleType         = 42,
-  gParticleAttribute    = 43,
-  gPotentialField       = 44,
-  gAccelerationField    = 45,
-  gGravitatingMassField = 46,
-  gFlaggingField        = 47,
-  gVelocity             = 48,
+/*   gParticlePosition     = 37, */
+/*   gParticleVelocity     = 38, */
+/*   gParticleMass         = 39, */
+/*   gParticleAcceleration = 40, */
+/*   gParticleNumber       = 41, */
+/*   gParticleType         = 42, */
+/*   gParticleAttribute    = 43, */
+/*   gPotentialField       = 44, */
+/*   gAccelerationField    = 45, */
+/*   gGravitatingMassField = 46, */
+/*   gFlaggingField        = 47, */
+/*   gVelocity             = 48, */
 
-  Bfield1               = 49,
-  Bfield2               = 50,
-  Bfield3               = 51,
-  PhiField              = 52,
-  Phi_pField            = 53,
-  DebugField            = 54, 
+/*   Bfield1               = 49, */
+/*   Bfield2               = 50, */
+/*   Bfield3               = 51, */
+/*   PhiField              = 52, */
+/*   Phi_pField            = 53, */
+/*   DebugField            = 54,  */
 
-  DrivingField1         = 55, 
-  DrivingField2         = 56, 
-  DrivingField3         = 57,
+/*   DrivingField1         = 55,  */
+/*   DrivingField2         = 56,  */
+/*   DrivingField3         = 57, */
 
-  AccelerationField1    = 58, 
-  AccelerationField2    = 59, 
-  AccelerationField3    = 60,
+/*   AccelerationField1    = 58,  */
+/*   AccelerationField2    = 59,  */
+/*   AccelerationField3    = 60, */
 
-  Galaxy1Colour          = 61,
-  Galaxy2Colour          = 62,
-/* these are required for Sam Skillman's Shock/Cosmic ray models. */
-  Mach            = 63,
-  PreShockTemperature = 64,
-  PreShockDensity = 65,  
+/*   Galaxy1Colour          = 61, */
+/*   Galaxy2Colour          = 62, */
+/* /\* these are required for Sam Skillman's Shock/Cosmic ray models. *\/ */
+/*   Mach            = 63, */
+/*   PreShockTemperature = 64, */
+/*   PreShockDensity = 65,   */
 
-/* these are required for Simon Glover's chemistry (which also needs some of the
-   other fields, which are used for MultiSpecies) */
-  CIDensity       = 66,
-  CIIDensity      = 67, 
-  OIDensity       = 68, 
-  OIIDensity      = 69,
-  SiIDensity      = 70,
-  SiIIDensity     = 71,
-  SiIIIDensity    = 72,
-  CHIDensity      = 73,
-  CH2IDensity     = 74,
-  CH3IIDensity    = 75,
-  C2IDensity      = 76,
-  COIDensity      = 77,
-  HCOIIDensity    = 78,
-  OHIDensity      = 79,
-  H2OIDensity     = 80,
-  O2IDensity      = 81,
+/* /\* these are required for Simon Glover's chemistry (which also needs some of the */
+/*    other fields, which are used for MultiSpecies) *\/ */
+/*   CIDensity       = 66, */
+/*   CIIDensity      = 67,  */
+/*   OIDensity       = 68,  */
+/*   OIIDensity      = 69, */
+/*   SiIDensity      = 70, */
+/*   SiIIDensity     = 71, */
+/*   SiIIIDensity    = 72, */
+/*   CHIDensity      = 73, */
+/*   CH2IDensity     = 74, */
+/*   CH3IIDensity    = 75, */
+/*   C2IDensity      = 76, */
+/*   COIDensity      = 77, */
+/*   HCOIIDensity    = 78, */
+/*   OHIDensity      = 79, */
+/*   H2OIDensity     = 80, */
+/*   O2IDensity      = 81, */
 
-  MBHColour       = 82,
-  ForbiddenRefinement = 83,
+/*   MBHColour       = 82, */
+/*   ForbiddenRefinement = 83, */
 
-/* FLD radiation module stuff (D. Reynolds) */ 
-  RadiationFreq0  = 84,
-  RadiationFreq1  = 85,
-  RadiationFreq2  = 86,
-  RadiationFreq3  = 87,
-  RadiationFreq4  = 88,
-  RadiationFreq5  = 89,
-  RadiationFreq6  = 90,
-  RadiationFreq7  = 91,
-  RadiationFreq8  = 92,
-  RadiationFreq9  = 93,
+/* /\* FLD radiation module stuff (D. Reynolds) *\/  */
+/*   RadiationFreq0  = 84, */
+/*   RadiationFreq1  = 85, */
+/*   RadiationFreq2  = 86, */
+/*   RadiationFreq3  = 87, */
+/*   RadiationFreq4  = 88, */
+/*   RadiationFreq5  = 89, */
+/*   RadiationFreq6  = 90, */
+/*   RadiationFreq7  = 91, */
+/*   RadiationFreq8  = 92, */
+/*   RadiationFreq9  = 93, */
 
-  /* Number of ray segments for ray tracing load balancing */
-  RaySegments     = 94,
+/*   /\* Number of ray segments for ray tracing load balancing *\/ */
+/*   RaySegments     = 94, */
 
-  /* Metals from Type Ia SNe */
-  MetalSNIaDensity = 95,
-  MetalSNIIDensity = 96,
+/*   /\* Metals from Type Ia SNe *\/ */
+/*   MetalSNIaDensity = 95, */
+/*   MetalSNIIDensity = 96, */
 
-  /* Cosmic Ray Energy Density */
-  CRDensity = 97,
+/*   /\* Cosmic Ray Energy Density *\/ */
+/*   CRDensity = 97, */
  
-  /* IR photodetachment fields */
-  kdissH2II = 98,
-  kphHM     = 99,
+/*   /\* IR photodetachment fields *\/ */
+/*   kdissH2II = 98, */
+/*   kphHM     = 99, */
 
-  /* Real and Imag of Wave Function */
-  RePsi = 101,
-  ImPsi = 102,
-  FDMDensity = 103,
+/*   /\* Real and Imag of Wave Function *\/ */
+/*   RePsi = 101, */
+/*   ImPsi = 102, */
+/*   FDMDensity = 103, */
 
-  FieldUndefined  = 104;
+/*   FieldUndefined  = 104; */
 
 /*
 enum field_type {Density, TotalEnergy, InternalEnergy, Pressure,

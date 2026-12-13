@@ -113,8 +113,8 @@ module mesh {
     //--------------------------------------------------
 
     entry void p_initial_begin();
-    entry void r_initial_nested_next(CkReductionMsg *);
-    entry void r_initial_nested_continue(CkReductionMsg *);
+    entry void r_initial_parallel_next(CkReductionMsg *);
+    entry void r_initial_parallel_continue(CkReductionMsg *);
     entry void r_initial_exit(CkReductionMsg *);
 
     //--------------------------------------------------

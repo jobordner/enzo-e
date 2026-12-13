@@ -172,9 +172,8 @@ void Block::init_update_simulation_()
 
 void Block::end_initialize_()
 {
-  const bool initial_nested_ics = cello::config()->initial_nested_ics;
-
-  if (! initial_nested_ics) {
+  const bool initial_is_parallel = cello::simulation()->initial_is_parallel();
+  if (! initial_is_parallel ) {
     if (cello::is_initial_cycle() && level() <= 0) {
       CkCallback callback (CkIndex_Block::r_initial_exit(nullptr), thisProxy);
       contribute(0,0,CkReduction::concat,callback);
@@ -497,9 +496,9 @@ void Block::apply_initial_(MsgRefine * msg) throw ()
 
 void Block::initial_begin()
 {
-  const bool initial_nested_ics = cello::config()->initial_nested_ics;
+  const bool initial_is_parallel = cello::simulation()->initial_is_parallel();
 
-  if (! initial_nested_ics) {
+  if (! initial_is_parallel) {
 
     // Default: apply initial conditions directly
     for (Initial * initial : cello::problem()->initial_list() ) {
@@ -507,8 +506,8 @@ void Block::initial_begin()
     }
 
   } else {
-    // If nested initial conditions, apply level-by-level
-    initial_nested_begin_();
+    // If parallel initial conditions, apply level-by-level
+    initial_parallel_begin_();
   }
 }
 

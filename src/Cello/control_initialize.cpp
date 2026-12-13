@@ -70,22 +70,22 @@ void Simulation::r_initialize_block_array(CkReductionMsg * msg)
 }
 
 //======================================================================
-// NESTED INITIAL CONDITIONS
+// PARALLEL INITIAL CONDITIONS
 //======================================================================
 
-void  Block::initial_nested_begin_()
+void  Block::initial_parallel_begin_()
 {
   index_initial_ = 0;
 
   CkCallback callback 
-    (CkIndex_Block::r_initial_nested_next(nullptr), thisProxy);
+    (CkIndex_Block::r_initial_parallel_next(nullptr), thisProxy);
 
   contribute(0,0,CkReduction::concat,callback);
 }
 
 //----------------------------------------------------------------------
 
-void  Block::initial_nested_next_()
+void  Block::initial_parallel_next_()
 {
   const bool initial_restart = cello::config()->initial_restart;
 
@@ -104,10 +104,10 @@ void  Block::initial_nested_next_()
 
 //----------------------------------------------------------------------
 
-void  Block::initial_nested_continue_()
+void  Block::initial_parallel_continue_()
 {
   index_initial_++;
-  initial_nested_next_();
+  initial_parallel_next_();
 }
 
 //----------------------------------------------------------------------
@@ -115,13 +115,13 @@ void  Block::initial_nested_continue_()
 void  Block::initial_done()
 {
   // Called after each initial condition is applied. Used for
-  // synchronization with nested initial conditions
-  if (cello::config()->initial_nested_ics) {
+  // synchronization with parallel initial conditions
+  if (cello::simulation()->initial_is_parallel()) {
 
     // barrier before continuing
 
     CkCallback callback
-      (CkIndex_Block::r_initial_nested_continue(nullptr), thisProxy);
+      (CkIndex_Block::r_initial_parallel_continue(nullptr), thisProxy);
 
     contribute(0,0,CkReduction::concat,callback);
   }

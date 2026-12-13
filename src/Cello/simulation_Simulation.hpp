@@ -148,6 +148,12 @@ public: // interface
   int initial_cycle() const throw()
   { return cycle_initial_; };
 
+  bool initial_is_parallel() const throw()
+  { return initial_is_parallel_; };
+
+  void set_initial_is_parallel(bool value = true) throw()
+  { initial_is_parallel_ = value; }
+
   bool is_first_cycle () const throw()
   { return is_first_cycle_; }
 
@@ -496,9 +502,12 @@ protected: // attributes
   /// Initial cycle
   int cycle_initial_;
 
+  /// True if any initializers involve communication
+  bool initial_is_parallel_;
+
   /// Is first cycle in run whether restart or not
   bool is_first_cycle_;
-  
+
   /// Current state of the simulation (time, cycle, etc.)
   std::shared_ptr<State> state_;
 

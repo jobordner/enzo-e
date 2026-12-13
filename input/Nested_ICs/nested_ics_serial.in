@@ -74,8 +74,6 @@
 
      list = [ "hdf5", "cosmology" ];
 
-     nested_ics = true;
-
      hdf5 {
          blocking = [ 2, 2, 2 ];
 

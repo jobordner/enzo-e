@@ -12,6 +12,9 @@
 #include <stdio.h>
 /* #include "fortran.def" */
 #include "transpose_cuda.cuh"
+#include <cuda/functional>
+#include <cuda/std/cstdint>
+#include <numeric>
 
 #define NBLOCK 128
 
@@ -51,8 +54,8 @@ __forceinline__ __device__ float calc_flatten(float *pslice, float *uslice,
   else
     qa = (pslice[1] - pslice[-1]) /
       (pslice[2] - pslice[-2]);
-  flattemp = min(1.0f, (qa-omega1)*omega2*wflag);
-  flattemp = max(0, flattemp);
+  flattemp = MIN(1.0f, (qa-omega1)*omega2*wflag);
+  flattemp = MAX(0.0f, flattemp);
   return flattemp;
 }
 
@@ -88,9 +91,9 @@ __global__ void calc_flatten_kernel(float *uslice, float *pslice,
     else
       flatten_ip1 = flatten_i;
     if (pslice[idx3d+1] - pslice[idx3d-1] < 0.0f)
-      flatten[idx3d] = max(flatten_i, flatten_ip1);
+      flatten[idx3d] = MAX(flatten_i, flatten_ip1);
     else
-      flatten[idx3d] = max(flatten_i, flatten_im1);
+      flatten[idx3d] = MAX(flatten_i, flatten_im1);
     //if (fabs(flatten[idx3d]) > 1e-5) printf("%f %d\n", flatten[idx3d], i+1);
   }
   //     }

@@ -36,6 +36,7 @@ Simulation::Simulation
   rank_(0),
   cycle_watch_(-1),
   cycle_initial_(-1),
+  initial_is_parallel_(false),
   is_first_cycle_(true),
   state_(std::make_shared<State> (0, 0.0, 0.0, false)),
   phase_(phase_unknown),
@@ -112,6 +113,7 @@ Simulation::Simulation()
   rank_(0),
   cycle_watch_(-1),
   cycle_initial_(-1),
+  initial_is_parallel_(false),
   is_first_cycle_(true),
   state_(std::make_shared<State> (0, 0.0, 0.0, false)),
   phase_(phase_unknown),
@@ -175,6 +177,7 @@ Simulation::Simulation (CkMigrateMessage *m)
     rank_(0),
     cycle_watch_(-1),
     cycle_initial_(-1),
+    initial_is_parallel_(false),
     is_first_cycle_(true),
     state_(),
     phase_(phase_unknown),
@@ -258,6 +261,7 @@ void Simulation::pup (PUP::er &p)
   p | rank_; 
   p | cycle_watch_;
   p | cycle_initial_;
+  p | initial_is_parallel_;
   p | is_first_cycle_;
   p | *state_;
   p | phase_;

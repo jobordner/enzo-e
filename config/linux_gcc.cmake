@@ -13,7 +13,10 @@ if(NOT __processedUserDefaults)
   # PPM solver
   set(CMAKE_Fortran_FLAGS "-ffixed-line-length-132" CACHE STRING "Default Fortran flags")
 
-  set(__ARCH_C_OPT_FLAGS "-O3 -Wall -g ")
+  ###  set(__ARCH_C_OPT_FLAGS "-O3 -Wall -g ")
+  ### Defines currently required for CUDA (261211)
+  set(__ARCH_C_OPT_FLAGS "-O3 -DCONFIG_PFLOAT_4 -DCONFIG_BFLOAT_4 -DINITS32 -DSMALL_INTS -DCONFIG_PINT_4 -D__max_baryons=30 -Wall -g ")
+
   #  -fsanitize=address -fsanitize=leak -Wall -Wshadow -Wconversion -Wpedantic
   set(CMAKE_C_FLAGS_RELEASE "${__ARCH_C_OPT_FLAGS}")
   set(CMAKE_C_FLAGS_RELWITHDEBINFO "-g ${__ARCH_C_OPT_FLAGS}")

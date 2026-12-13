@@ -137,6 +137,8 @@ Initial * EnzoProblem::create_initial_
        enzo_config->initial_hdf5_particle_levels
        );
 
+    enzo::simulation()->set_initial_is_parallel();
+
   } else if (type == "music") {
 
     initial = new EnzoInitialMusic

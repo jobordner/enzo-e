@@ -24,24 +24,24 @@
 
 #define FORTRAN_NAME(NAME) NAME##_
 
-#define Density          0
-#define TotalEnergy      1
-#define InternalEnergy   2
-#define Velocity1        4
-#define Velocity2        5
-#define Velocity3        6
-#define ElectronDensity  7
-#define HIDensity        8
-#define HIIDensity       9
-#define HeIDensity       10
-#define HeIIDensity      11
-#define HeIIIDensity     12
-#define HMDensity        13
-#define H2IDensity       14
-#define H2IIDensity      15
-#define DIDensity        16
-#define DIIDensity       17
-#define HDIDensity       18
-#define Metallicity      19
+/* #define Density          0 */
+/* #define TotalEnergy      1 */
+/* #define InternalEnergy   2 */
+/* #define Velocity1        4 */
+/* #define Velocity2        5 */
+/* #define Velocity3        6 */
+/* #define ElectronDensity  7 */
+/* #define HIDensity        8 */
+/* #define HIIDensity       9 */
+/* #define HeIDensity       10 */
+/* #define HeIIDensity      11 */
+/* #define HeIIIDensity     12 */
+/* #define HMDensity        13 */
+/* #define H2IDensity       14 */
+/* #define H2IIDensity      15 */
+/* #define DIDensity        16 */
+/* #define DIIDensity       17 */
+/* #define HDIDensity       18 */
+/* #define Metallicity      19 */
 
 #endif /* ENZO_DEFINES_HPP */

@@ -15,6 +15,7 @@ add_library(Enzo_gpu
    RadiationFieldData.h
    RateData.h
    SaveSubgridFluxCUDA.h
+   SaveSubgridFluxCUDA.cu
    TestProblemData.h
    transpose_cuda.cuh
    typedefs.h

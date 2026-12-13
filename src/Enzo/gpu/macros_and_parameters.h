@@ -118,6 +118,7 @@
    You can throw ENZO_FAIL, which takes no arguments and is safe to use with a
    semicolon, or you can throw ENZO_VFAIL which must NOT have a semicolon and
    comes enclosed in brackets.  You can supply format strings to ENZO_VFAIL.  */
+/*
 #ifdef CONFIG_THROW_ABORT
 #define ENZO_FAIL(A) raise(SIGABRT);
 #define ENZO_VFAIL(A, ...) raise(SIGABRT);
@@ -125,7 +126,7 @@
 #define ENZO_FAIL(A) throw(EnzoFatalException(A, __FILE__, __LINE__));
 #define ENZO_VFAIL(format, ...) {snprintf(current_error, 254, format, ##__VA_ARGS__); throw(EnzoFatalException(current_error, __FILE__, __LINE__));}
 #endif
-
+*/
 /* Fortran name generator (cpp blues) */
 
 #if defined(SUN_OLD)
@@ -386,23 +387,27 @@ typedef long long int   HDF5_hid_t;
 
 /* Macro definitions (things C should have) */
 
-#define max(A,B) ((A) > (B) ? (A) : (B))
-#define min(A,B) ((A) < (B) ? (A) : (B))
 #define sign(A)  ((A) >  0  ?  1  : -1 )
-#define POW(X,Y) pow((double) (X), (double) (Y))
-#define COS(X) cos((double) (X))
-#define SIN(X) sin((double) (X))
-#define ceil_log2(size) ((size) > 1 ? ((size_t)pow(2, (int)log2(size-1)+1)) : 1 )
 
-#ifdef CONFIG_PFLOAT_4
-#define MODF(X,Y) modff((X), (Y))
-#elif CONFIG_PFLOAT_8
-#define MODF(X,Y) modf((X), (Y))
-#elif CONFIG_PFLOAT_16
-#define MODF(X,Y) modfl((X), (Y))
-#else
-#define MODF(X,Y) modf((X), (Y))
-#endif
+#define MAX(A,B) ((A) > (B) ? (A) : (B))
+#define MIN(A,B) ((A) < (B) ? (A) : (B))
+/*
+  #define POW(X,Y) pow((double) (X), (double) (Y))
+  #define COS(X) cos((double) (X))
+  #define SIN(X) sin((double) (X))
+  #define ceil_log2(size) ((size) > 1 ? ((size_t)pow(2, (int)log2(size-1)+1)) : 1 )
+
+  #ifdef CONFIG_PFLOAT_4
+  #define MODF(X,Y) modff((X), (Y))
+  #elif CONFIG_PFLOAT_8
+  #define MODF(X,Y) modf((X), (Y))
+  #elif CONFIG_PFLOAT_16
+  #define MODF(X,Y) modfl((X), (Y))
+  #else
+  #define MODF(X,Y) modf((X), (Y))
+  #endif
+
+*/
 
 /* Macros for grid indices (with and without ghost zones, and
    vertex-centered data) */
