@@ -83,6 +83,31 @@ public: // interface
     throw()
   { field_descr_->set_ghost_depth(id,gx,gy,gz); }
 
+  /// Set whether field arrays for sibling blocks are allocated as a
+  /// single array
+  void set_coalesced (bool coalesced = true) throw()
+  { field_descr_->set_coalesced (coalesced); }
+  bool is_coalesced() const throw()
+  { return field_descr_->is_coalesced(); }
+
+  /// Set whether values in a field are conserved
+  void set_conserved (int id_field, bool conserved=true) throw()
+  { field_descr_->set_conserved(id_field); }
+  bool is_conserved(int id_field ) const throw()
+  { return field_descr_->is_conserved(id_field); }
+
+  void set_specific (int id_field, bool specific=true) throw()
+  { field_descr_->set_specific(id_field,specific); }
+  bool is_specific(int id_field ) const throw()
+  { return field_descr_->is_specific(id_field); }
+
+  /// Set whether field values are derived from other fields or
+  /// data types
+  void set_derived (int id_field, bool derived = true) throw()
+  { field_descr_->set_derived (id_field,derived); }
+  bool is_derived(int id_field) const throw()
+  { return field_descr_->is_derived(id_field); }
+
   /// Insert a new field
   int insert_permanent(const std::string & name) throw()
   { return field_descr_->insert_permanent(name); }

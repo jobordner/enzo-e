@@ -159,10 +159,11 @@ flux_correct
 
    :e:`Fields that store a conserved quantity divided by density`
    (e.g. ``"total_energy"``, ``"velocity_x"``) :e:`have special
-   handling. Such fields must be included in both the group specified by
-   this parameter AND the` ``"make_field_conservative"`` :e:`group. Flux
-   corrections are applied to an element of such fields according to the
-   following procedure:`
+   handling. These fields are added to the "specific" Field attribute
+   in Enzo-E.`
+
+   :e:`Flux corrections are applied to an element of such fields
+   according to the following procedure:`
 
      1. :e:`The element is multiplied by the corresponding element of
         the` ``"density"`` :e:`field (before the flux corrections are
@@ -202,12 +203,9 @@ flux_correct
         }
 
         Group {
-           list = [ "conserved", "make_field_conservative" ];
+           list = [ "conserved" ];
            conserved {
               field_list = [ "density", "velocity_x"];
-           }
-           make_field_conservative {
-              field_list = [ "velocity_x"];
            }
         }
 

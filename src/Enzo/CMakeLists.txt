@@ -95,7 +95,9 @@ add_subdirectory(gravity)
 add_subdirectory(hydro-mhd)
 
 # define the Enzo::gpu target
-add_subdirectory(gpu)
+if (gpu)
+   add_subdirectory(gpu)
+endif()
 
 # define the Enzo::initial target
 add_subdirectory(initial)
@@ -129,13 +131,17 @@ add_subdirectory(utils)
 target_link_libraries(enzo
   PUBLIC Enzo::assorted Enzo::chemistry Enzo::cosmology Enzo::fluid-props
   PUBLIC Enzo::gravity Enzo::hydro-mhd Enzo::initial Enzo::io Enzo::mesh
-  PUBLIC Enzo::gpu 
   PUBLIC Enzo::particle Enzo::tests Enzo::utils
   PUBLIC Enzo::inference
-
   PUBLIC ${Cello_LIBS} ${External_LIBS}
   PUBLIC enzoCharmModule
 )
+if (gpu)
+   target_link_libraries(enzo
+       PUBLIC Enzo::gpu
+   )
+endif()
+
 target_include_directories(enzo
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} # for enzo.hpp when linking to a target in
                                      # separate directory

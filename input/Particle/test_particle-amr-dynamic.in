@@ -25,6 +25,7 @@ Stopping { cycle = 256; }
 
  Initial {
      value {
+         density    = 1.0;
          velocity_x = 1.0;
          velocity_y = 0.0;
      };

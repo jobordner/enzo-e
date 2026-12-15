@@ -46,7 +46,7 @@ Field {
 }
 
 Group {
-  list = ["color","derived","conserved","make_field_conservative"];
+  list = ["color","derived","conserved"];
   
   color {
     field_list = ["metal_density"];
@@ -58,10 +58,6 @@ Group {
   conserved {
     field_list = ["density", "HI_density", "HII_density", "HeI_density", "HeII_density", "HeIII_density", "e_density", "metal_density"];
   }
-  make_field_conservative {
-    field_list = ["velocity_x","velocity_y","velocity_z","total_energy","internal_energy"];
-  }
-
 }
 
 Method {

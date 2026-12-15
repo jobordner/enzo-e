@@ -141,6 +141,9 @@ void EnzoSimulation::initialize() throw()
 
   // Call initialize() on base Simulation class
   Simulation::initialize();
+
+  // Initialize Field attributes
+  init_field_properties_();
 }
 
 //----------------------------------------------------------------------
@@ -159,4 +162,37 @@ void EnzoSimulation::monitor_output()
 
 //======================================================================
 
-
+void EnzoSimulation::init_field_properties_()
+{
+  FieldDescr * field_descr = cello::field_descr();
+  int id;
+  if ((id = field_descr->field_id("density")) >= 0) {
+    field_descr->set_conserved(id);
+  }
+  if ((id = field_descr->field_id("velocity_x")) >= 0) {
+    field_descr->set_conserved(id);
+    field_descr->set_specific(id);
+  }
+  if ((id = field_descr->field_id("velocity_y")) >= 0) {
+    field_descr->set_conserved(id);
+    field_descr->set_specific(id);
+  }
+  if ((id = field_descr->field_id("velocity_z")) >= 0) {
+    field_descr->set_conserved(id);
+    field_descr->set_specific(id);
+  }
+  if ((id = field_descr->field_id("total_energy")) >= 0) {
+    field_descr->set_conserved(id);
+    field_descr->set_specific(id);
+  }
+  if ((id = field_descr->field_id("internal_energy")) >= 0) {
+    field_descr->set_conserved(id);
+    field_descr->set_specific(id);
+  }
+  if ((id = field_descr->field_id("pressure")) >= 0) {
+    field_descr->set_derived(id);
+  }
+  if ((id = field_descr->field_id("temperature")) >= 0) {
+    field_descr->set_derived(id);
+  }
+}

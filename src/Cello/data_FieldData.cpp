@@ -19,6 +19,13 @@ FieldData::FieldData
  ) throw()
   : array_permanent_(),
     array_temporary_(),
+#ifdef CONFIG_USE_GPU
+    gpu_index_(0),
+    gpu_array_permanent_()
+    gpu_array_temporary_()
+    gpu_array_permanent_modified_()
+    gpu_array_temporary_modified_()
+#endif
     ghosts_allocated_(true),
     history_id_(),
     history_time_(),
@@ -61,27 +68,24 @@ void FieldData::pup(PUP::er &p)
   p | array_permanent_;
   p | array_temporary_;
 
+#ifdef CONFIG_USE_GPU
+  p | gpu_index_;
+  p | gpu_array_permanent_;
+  p | gpu_array_temporary_;
+  p | gpu_array_permanent_modified_;
+  p | gpu_array_temporary_modified_;
+#endif
+
   p | coarse_dimensions_;
-  int nc = coarse_dimensions_.size();
-  p | nc;
-  if (p.isUnpacking()) {
-    array_coarse_.resize(nc);
-  }
-  for (int i=0; i<nc; i++) {
-    int n = coarse_dimensions_[i];
-    if (n > 0) {
-      if (p.isUnpacking()) {
-	array_coarse_[i].resize(n);
-      }
-      p | array_coarse_[i];
-    }
-  }
+  p | array_coarse_;
+
   p | ghosts_allocated_;
   p | history_id_;
   p | history_time_;
   p | units_scaling_;
   p | owns_array_;
   p | coalesced_array_;
+
 }
 
 
@@ -382,12 +386,9 @@ void FieldData::allocate_permanent
 {
   // Error check size
 
-  if (! (size_[0] > 0 &&
-	 size_[1] > 0 &&
-	 size_[2] > 0) ) {
-    ERROR ("FieldData::allocate_permanent",
-		   "Allocate called with zero field size");
-  }
+  ASSERT ("FieldData::allocate_permanent",
+          "Allocate called with zero field size",
+          (size_[0] > 0 && size_[1] > 0 && size_[2] > 0));
 
   allocate_coarse(field_descr);
 
@@ -429,6 +430,65 @@ void FieldData::allocate_temporary (const FieldDescr * field_descr,
     array_temporary_[index_field].resize(m);
   }
 }
+
+//----------------------------------------------------------------------
+
+#ifdef CONFIG_USE_CUDA
+
+//----------------------------------------------------------------------
+
+void FieldData::allocate_gpu_permanent
+(const FieldDescr * field_descr) throw()
+{
+
+  // Error check size
+  ASSERT ("FieldData::allocate_gpu_permanent",
+          "Allocate called with zero field size",
+          (size_[0] > 0 && size_[1] > 0 && size_[2] > 0));
+
+  // Allocate all permanent fields
+  const int np = field_descr->num_permanent();
+  gpu_array_permanent_.resize(np);
+  for (int ip=0; ip<np; ip++) {
+    const int m = dimensions(field_descr,ip);
+    ERROR ("FieldData::allocate_gpu_permanent",
+           "Not implemeted yet");
+    gpu_array_permanent_[ip] =
+      cello::cuda::allocate_array (m);
+  }
+
+  // Allocate any "temporary" fields for history
+  const int nh = field_descr->num_history();
+  for (int ih=0; ih<nh; ih++) {
+    for (int ip=0; ip<np; ip++) {
+      const int i = ip + np*(ih+1);
+      allocate_gpu_temporary (field_descr,history_id_[i]);
+    }
+  }
+}
+
+//----------------------------------------------------------------------
+
+void FieldData::allocate_gpu_temporary (const FieldDescr * field_descr,
+				    int id_field) throw ()
+
+{
+  allocate_coarse(field_descr,id_field);
+
+  int index_field = id_field - field_descr->num_permanent();
+  if (! (index_field < int(array_temporary_.size()))) {
+    array_temporary_.resize(index_field+1);
+  }
+
+  if (array_temporary_[index_field].size() == 0) {
+    const int m = dimensions(field_descr,id_field);
+    array_temporary_[index_field].resize(m);
+  }
+}
+
+//----------------------------------------------------------------------
+
+#endif /* CONFIG_USE_CUDA */
 
 //----------------------------------------------------------------------
 
@@ -534,28 +594,21 @@ int FieldData::coarse_dimensions
 {
   // Determine augmented coarse block size
 
-  //    get block centering (cx,cy,cz)
-  //    get block size (nx,ny,nz)
-  int cx,cy,cz;
-  field_descr->centering (id_field,&cx,&cy,&cz);
   int nx,ny,nz;
-  size (&nx,&ny,&nz);
-
-  //    get ghost size (gx,gy,gz)
   int gx,gy,gz;
+  int cx,cy,cz;
+  size (&nx,&ny,&nz);
   field_descr->ghost_depth (id_field,&gx,&gy,&gz);
-  //    (round ghost zones up to nearest even number)
-  if ((gx%2) == 1) gx++;
-  if ((gy%2) == 1) gy++;
-  if ((gz%2) == 1) gz++;
+  field_descr->centering   (id_field,&cx,&cy,&cz);
 
-  //    compute coarse block size
-  const int mx = (nx!=1) ? nx/2 + (gx + 2*(gx%1)) + cx + 2 : 1;
-  const int my = (ny!=1) ? ny/2 + (gy + 2*(gy%1)) + cy + 2 : 1;
-  const int mz = (nz!=1) ? nz/2 + (gz + 2*(gz%1)) + cz + 2 : 1;
+  const int mx = std::max(nx, nx/2 + gx+(gx%2) + cx + 2);
+  const int my = std::max(ny, ny/2 + gy+(gy%2) + cy + 2);
+  const int mz = std::max(nz, nz/2 + gz+(gz%2) + cz + 2);
+
   if (mcx) (*mcx) = mx;
   if (mcy) (*mcy) = my;
   if (mcz) (*mcz) = mz;
+
   return mx*my*mz;
 }
 

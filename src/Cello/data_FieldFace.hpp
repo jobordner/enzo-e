@@ -43,8 +43,8 @@ public: // interface
     : level_(0),
       face_type_(0),
       face_{0,0,0},
-      ghost_{0,0,0},
       child_{0,0,0},
+      ghost_{0,0,0},
       refresh_(nullptr),
       new_refresh_(false)
   {
@@ -214,11 +214,11 @@ private: // attributes
   /// Select face, including edges and corners (-1,-1,-1) to (1,1,1)
   int face_[3];
 
-  /// Whether to include ghost zones along x,y,z axes
-  int ghost_[3];
-
   /// Child index (0,0,0) to (1,1,1) if restriction or prolongation are used
   int child_[3];
+
+  /// Whether to include ghost zones along x,y,z axes
+  int ghost_[3];
 
   /// Refresh object for lists of particles and fields to copy,
   /// and whether to copy or add

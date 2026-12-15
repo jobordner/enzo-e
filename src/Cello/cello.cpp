@@ -9,6 +9,11 @@
 #include "error.hpp"
 #include "charm_simulation.hpp"
 #include "simulation.hpp"
+
+#ifdef CONFIG_USE_CUDA
+#  include "gpu/CUDAUtil.h"
+#endif
+
 //----------------------------------------------------------------------
 
 namespace cello {
@@ -745,6 +750,21 @@ namespace cello {
     return (simulation()->state()->state_type() == State::Type::Global);
   }
 
+#ifdef CONFIG_USE_CUDA
+  namespace cuda {
+    cello_float * allocate_array (int size)
+    {
+      cello_float * array = nullptr;
+      cumalloc ((void **)(&array),sizeof(cello_float) * size);
+      return array;
+    }
+    void deallocate_array (cello_float *& array)
+    {
+      cufree (array);
+      array = nullptr;
+    }
+  }
+#endif
 
 
 }

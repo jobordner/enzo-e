@@ -1297,6 +1297,13 @@ namespace cello {
   /// global time-stepping (gts)
   bool is_ats();
   bool is_gts();
+
+#ifdef CONFIG_USE_CUDA
+  namespace cuda {
+    cello_float * allocate_array (int size);
+    void deallocate_array (void *& array);
+  }
+#endif
 }
 
 #endif /* CELLO_HPP */

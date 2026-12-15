@@ -6,15 +6,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define CUDA_SAFE_CALL(call) {                                    \
-    cudaError err = call;                                                    \
-    if( cudaSuccess != err) {                                                \
-      fprintf(stderr, "Cuda error in file '%s' in line %i : %s.\n",        \
-              __FILE__, __LINE__, cudaGetErrorString( err) );              \
-      fflush(stderr); \
-      exit(1);                                                  \
-    } }
-
+#define CUDA_SAFE_CALL(call) {                                          \
+  cudaError err = call;                                                 \
+  if( cudaSuccess != err) {                                             \
+    fprintf (stderr,"ERROR: CUDA ERROR FILE %s LINE %d TYPE %s\n",      \
+             __FILE__,__LINE__,cudaGetErrorString( err) );              \
+    fflush(stderr);                                                     \
+    exit(1);                                                            \
+  }                                                                     \ 
+}
 template <class T>
 class gpu_array
 {

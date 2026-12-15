@@ -12,9 +12,10 @@ Method {
 	 # Builds on some machines achieve significantly better conservation
 	 # than builds on other machines.
          #
-         # NOTE: For each fields in the "make_field_conservative" group, this
-         # technically, the minimum conserved digits applies to the
-         # conservation of that field multiplied by the "density" field
+         # NOTE: For each field stored as specific quantity, the
+         # minimum conserved digits applies to the conservation of
+         # that field multiplied by the "density" field
+
          min_digits = ["density", 16.0,
                        "total_energy", 15.8,
                        "velocity_x", 15.9,

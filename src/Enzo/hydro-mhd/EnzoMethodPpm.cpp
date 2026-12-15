@@ -11,10 +11,7 @@
 
 #include "Enzo/hydro-mhd/ppm_fortran/ppm_fortran.hpp"
 
-// #define USE_CUDA
-
-#ifdef USE_CUDA
-// DUMMY CODE used for testing compilation
+#ifdef CONFIG_USE_CUDA
 #  include "Enzo/gpu/macros_and_parameters.h"
 #  include "Enzo/gpu/typedefs.h"
 #  include "Enzo/gpu/Fluxes.h"
@@ -124,15 +121,6 @@ void EnzoMethodPpm::compute ( Block * block) throw()
 
   bool single_flux_array = true;
   allocate_fluxes_(block, single_flux_array);
-
-#ifdef USE_CUDA
-  // DUMMY CODE used for testing compilation
-  cuPPMData PPMData;
-  cuPPMParameter PPMPara;;
-  cuPPMInitData(&PPMData,PPMPara);
-  enzo_float dt = 1.0;
-  cuPPMSweep(PPMData,PPMPara,dt,0);
-#endif
 
   if (block->is_leaf()) {
 

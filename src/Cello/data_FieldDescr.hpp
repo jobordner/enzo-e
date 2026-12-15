@@ -36,6 +36,9 @@ public: // functions
     centering_(),
     ghost_depth_(),
     coalesced_(false),
+    conserved_(),
+    derived_(),
+    specific_(),
     history_(0),
     history_id_()
   {
@@ -70,6 +73,9 @@ public: // functions
     p | ghost_depth_;
     PUParray(p,ghost_depth_default_,3);
     p | coalesced_;
+    p | conserved_;
+    p | derived_;
+    p | specific_;
     p | history_;
     p | history_id_;
   }
@@ -85,10 +91,29 @@ public: // functions
 
   /// Set whether a field arrays for child blocks are allocated as a single
   /// array
-  void set_coalesced (bool coalesced) throw()
+  void set_coalesced (bool coalesced = true) throw()
   { coalesced_ = coalesced; }
-  bool coalesced() const throw()
+  bool is_coalesced() const throw()
   { return coalesced_; }
+
+  /// Set whether values are conserved, and if so whether they are
+  /// stored as specific quantities (per unit mass)
+  void set_conserved (int id_field, bool conserved = true) throw()
+  { conserved_[id_field] = conserved;  }
+  bool is_conserved(int id_field ) const throw()
+  { return conserved_.at(id_field); }
+
+  /// Set whether a field is derived from other fields or data types
+  void set_derived (int id_field, bool derived = true) throw()
+  { derived_[id_field] = derived; }
+  bool is_derived(int id_field) const throw()
+  { return derived_.at(id_field); }
+
+  /// Return whether values in a conserved field are in conservative form
+  void set_specific (int id_field, bool specific = true) throw()
+  { specific_[id_field] = specific; }
+  bool is_specific(int id_field ) const throw()
+  { return specific_.at(id_field); }
 
   /// Insert a new permanent field
   int insert_permanent(const std::string & name_field) throw();
@@ -247,12 +272,22 @@ private: // attributes
   /// Ghost depth of each field, or -1 if using default
   std::vector<std::tuple<int,int,int> > ghost_depth_;
 
-  /// Default ghost depth if not specified
-  int ghost_depth_default_[3];
-
   /// Whether fields of sibling blocks are allocated as a single
   /// array
   bool coalesced_;
+
+  /// Whether values in a field are conserved
+  std::vector<int> conserved_;
+
+  /// Whether values are derived from other fields or data types
+  std::vector<int> derived_;
+
+  /// Whether values field values are scaled by 1/rho
+  std::vector<int> specific_;
+
+  /// Default ghost depth if not specified
+  int ghost_depth_default_[3];
+
 
   /// Number of generations of history to save
   int history_;

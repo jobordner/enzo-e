@@ -35,7 +35,7 @@ void mutex_init_hierarchy() { }
 //----------------------------------------------------------------------
 
 int Hierarchy::num_blocks_node = 0;
-int64_t Hierarchy::num_particles_node = 0;
+long long Hierarchy::num_particles_node = 0;
 
 Hierarchy::Hierarchy 
 (

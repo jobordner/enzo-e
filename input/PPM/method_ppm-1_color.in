@@ -7,7 +7,7 @@ Mesh { root_blocks    = [1,1]; }
 
 Field { list += ["green"]; }
 Group {
-    list = ["color", "conserved", "make_field_conservative"];
+    list = ["color", "conserved" ];
     color {
        field_list = ["green"];
     }

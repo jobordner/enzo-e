@@ -136,6 +136,7 @@ void MethodFluxCorrect::compute_continue_refresh( Block * block ) throw()
   flux_correct_ (block);
 
   Field field = block->data()->field();
+
   int mx,my,mz;
   int gx,gy,gz;
   field.dimensions (0,&mx,&my,&mz);
@@ -160,8 +161,7 @@ void MethodFluxCorrect::compute_continue_refresh( Block * block ) throw()
 
       const int index_field = flux_data->index_field(i_f);
 
-      const bool scale_by_density =
-        groups->is_in(field.field_name(index_field),"make_field_conservative");
+      const bool scale_by_density = field.is_specific(index_field);
 
       values = field.values(index_field);
 
@@ -518,7 +518,8 @@ void MethodFluxCorrect::flux_correct_(Block * block)
 
       cello_float* field_array = field.unknowns(index_field);
 
-      if (groups->is_in(field_name, "make_field_conservative")){
+      if (field.is_specific(index_field)) {
+
         // Handle flux corrections for fields that must be multiplied by the
         // density to be made conservative
 

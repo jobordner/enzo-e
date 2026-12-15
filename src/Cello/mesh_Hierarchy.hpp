@@ -248,16 +248,16 @@ public: // interface
     CkPrintf ("num_blocks_ %d\n",num_blocks_);
     CkPrintf ("num_blocks_global_ %d\n",num_blocks_global_);
     CkPrintf ("num_blocks_changed_ %d\n",num_blocks_changed_);
-    for (int k=0; k<num_blocks_level_.size(); k++) {
+    for (auto k=0; k<num_blocks_level_.size(); k++) {
       CkPrintf ("   num_blocks_level %d %d\n",k,num_blocks_level_[k]);
     }
-    for (int k=0; k<num_blocks_level_global_.size(); k++) {
+    for (auto k=0; k<num_blocks_level_global_.size(); k++) {
       CkPrintf ("   num_blocks_level_global %d %d\n",k,num_blocks_level_global_[k]);
     }
     CkPrintf ("num_neighbors_local_ %lld\n",num_neighbors_local_);
     CkPrintf ("num_neighbors_total_ %lld\n",num_neighbors_total_);
     CkPrintf ("num_particles_ %lld\n",num_particles_);
-    CkPrintf ("num_blocks_node %lld\n",Hierarchy::num_blocks_node);
+    CkPrintf ("num_blocks_node %d\n",Hierarchy::num_blocks_node);
     CkPrintf ("num_particles_node %lld\n",num_particles_node);
   }
 protected: // attributes
@@ -304,7 +304,7 @@ protected: // attributes
   long long num_neighbors_total_;
 
   /// Current number of particles on this process
-  int64_t num_particles_;
+  long long num_particles_;
 
   /// Array of Blocks 
   CProxy_Block block_array_;
@@ -330,7 +330,7 @@ public: // static attributes
   static int num_blocks_node;
 
   /// Current number of particles on this node
-  static int64_t num_particles_node;
+  static long long num_particles_node;
 
 };
 

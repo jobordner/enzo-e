@@ -332,6 +332,14 @@ target_link_libraries(simulation
 addCelloLib(test_Unit "")
 target_link_libraries(test_Unit PRIVATE cello_component error parallel monitor)
 
+# define the Cello::gpu target
+if (gpu)
+   add_subdirectory(gpu)
+   target_link_libraries(compute
+       PUBLIC Cello::gpu
+   )
+endif()
+
 #===============================================
 # Defining Cello-Component Targets step 3 (of 3)
 #===============================================

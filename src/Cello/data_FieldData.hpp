@@ -217,6 +217,16 @@ public: // interface
   /// Allocate storage for the temporary fields
   void allocate_temporary(const FieldDescr *, int id) throw ();
 
+#ifdef CONFIG_USE_CUDA
+
+  /// Allocate storage for the permanent fields
+  void allocate_gpu_permanent(const FieldDescr *) throw();
+
+  /// Allocate storage for the temporary fields
+  void allocate_gpu_temporary(const FieldDescr *, int id) throw ();
+
+#endif /* CONFIG_USE_CUDA */
+
   /// Allocate storage for coarse padded array
   void allocate_coarse(const FieldDescr *) throw();
   /// Allocate storage for a coarse padded array
@@ -357,11 +367,29 @@ private: // attributes
   /// Array of temporary fields
   std::vector< std::vector<cello_float> > array_temporary_;
 
-  /// Coarse fields with one ghost zone for padded Prolong
-  std::vector< std::vector<cello_float> > array_coarse_;
+#ifdef CONFIG_USE_CUDA
+  /// GPU index owning GPU data when multiple GPU's are present
+  int gpu_index_;
 
-  /// Offsets into values_ of the first element of each field
-  std::vector<int> offsets_;
+  /// Array of (GPU) fields
+  std::vector< cello_float * > gpu_array_permanent_;
+
+  /// Array of temporary fields
+  std::vector< cello_float * > gpu_array_temporary_;
+
+  /// Whether CPU or GPU permanent arrays have been modified
+  std::vector < int > array_permanent_modified_;
+  /// Whether CPU or GPU temporary arrays have been modified
+  std::vector < int > array_temporary_modified_;
+
+#endif /* CONFIG_USE_CUDA */
+
+  /// Length of allocated coarse fields
+  std::vector<int> coarse_dimensions_;
+
+  /// Coarse fields with one ghost zone for padded Prolong
+  /// (CPU only)
+  std::vector< std::vector<cello_float> > array_coarse_;
 
   /// Whether ghost values are allocated or not
   bool ghosts_allocated_;
@@ -385,9 +413,6 @@ private: // attributes
   bool coalesced_array_;
 
   //--------------------------------------------------
-
-  /// Length of allocated coarse fields
-  std::vector<int> coarse_dimensions_;
 
 };
 

@@ -99,9 +99,12 @@ public: // virtual functions
 
   virtual void monitor_output() override;
 
-private: // functions
+private: // methods
 
   void infer_check_create_();
+
+  /// Initialize field properties such as conserved, specific, and derived
+  void init_field_properties_();
 
 private: // attributes
 

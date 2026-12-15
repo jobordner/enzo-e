@@ -3,7 +3,7 @@
 add_library(Enzo_gpu
    CloudyCoolingData.h
    CoolData.h
-   CUDAUtil.cu
+   CUDAUtil.h
    cuPPM.cu
    cuPPM.h
    fortran.def

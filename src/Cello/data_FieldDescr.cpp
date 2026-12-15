@@ -54,15 +54,7 @@ bool FieldDescr::is_field(const std::string & name) const throw()
 int FieldDescr::field_id(const std::string & name, int ih) const throw()
 {
   auto it = id_.find(name);
-  if (it != id_.end()) {
-    int id = it->second;
-    return (ih == 0) ? id : history_id(id,ih);
-  } else {
-    //    WARNING1("FieldDescr::field_id()",
-    //	   "Trying to access unknown Field \"%s\"",
-    //	   name.c_str());
-    return -1;
-  }
+  return (it == id_.end()) ? -1 : history_id(it->second,ih);
 }
 
 //----------------------------------------------------------------------
@@ -206,8 +198,11 @@ int FieldDescr::insert_(const std::string & field_name,
   
   // Initialize attributes with default values
 
-  centering_.  push_back(std::tuple<int,int,int>(0,0,0));
-  ghost_depth_.push_back(std::tuple<int,int,int>(-1,-1,-1));
+  centering_.        push_back(std::tuple<int,int,int>(0,0,0));
+  ghost_depth_.      push_back(std::tuple<int,int,int>(-1,-1,-1));
+  conserved_.        push_back(false);
+  derived_.          push_back(false);
+  specific_.         push_back(false);
 
   return id;
 }

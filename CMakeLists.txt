@@ -157,6 +157,19 @@ if (memory)
   add_compile_definitions(CONFIG_USE_MEMORY)
 endif()
 
+option(gpu "Whether to compile using CUDA." OFF)
+if (gpu)
+   add_compile_definitions(
+     CONFIG_USE_CUDA
+     CONFIG_PFLOAT_4
+     CONFIG_BFLOAT_4
+     INITS32
+     SMALL_INTS
+     CONFIG_PINT_4
+     __max_baryons=30
+   )
+endif()
+
 option(balance "Enable charm++ dynamic load balancing" ON)
 set(balancer_included "CommonLBs" CACHE STRING "Charm++ load balancer to include")
 set(balancer_default "RotateLB" CACHE STRING "Charm++ load balancer to use by default")

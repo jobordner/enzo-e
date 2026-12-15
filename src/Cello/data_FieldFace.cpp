@@ -63,8 +63,8 @@ void FieldFace::copy_(const FieldFace & field_face)
 {
   for (int i=0; i<3; i++) {
     face_[i]  = field_face.face_[i];
-    ghost_[i] = field_face.ghost_[i];
     child_[i] = field_face.child_[i];
+    ghost_[i] = field_face.ghost_[i];
   }
   level_      = field_face.level_;
   face_type_  = field_face.face_type_;
@@ -84,8 +84,8 @@ void FieldFace::pup (PUP::er &p)
   TRACEPUP;
 
   PUParray(p,face_,3);
-  PUParray(p,ghost_,3);
   PUParray(p,child_,3);
+  PUParray(p,ghost_,3);
   p | level_;
   p | face_type_;
   p | refresh_;
@@ -442,8 +442,8 @@ int FieldFace::data_size () const
   SIZE_SCALAR_TYPE(count,int,level_);
   SIZE_SCALAR_TYPE(count,int,face_type_);
   SIZE_ARRAY_TYPE(count,int,face_,3);
-  SIZE_ARRAY_TYPE(count,int,ghost_,3);
   SIZE_ARRAY_TYPE(count,int,child_,3);
+  SIZE_ARRAY_TYPE(count,int,ghost_,3);
   SIZE_OBJECT_PTR_TYPE(count,Refresh,refresh_);
 
   return count;
@@ -459,8 +459,8 @@ char * FieldFace::save_data (char * buffer) const
   SAVE_SCALAR_TYPE(p,int,level_);
   SAVE_SCALAR_TYPE(p,int,face_type_);
   SAVE_ARRAY_TYPE(p,int,face_,3);
-  SAVE_ARRAY_TYPE(p,int,ghost_,3);
   SAVE_ARRAY_TYPE(p,int,child_,3);
+  SAVE_ARRAY_TYPE(p,int,ghost_,3);
   SAVE_OBJECT_PTR_TYPE(p,Refresh,refresh_);
 
   ASSERT2("FieldFace::save_data()",
@@ -480,8 +480,8 @@ char * FieldFace::load_data (char * buffer)
   LOAD_SCALAR_TYPE(p,int,level_);
   LOAD_SCALAR_TYPE(p,int,face_type_);
   LOAD_ARRAY_TYPE(p,int,face_,3);
-  LOAD_ARRAY_TYPE(p,int,ghost_,3);
   LOAD_ARRAY_TYPE(p,int,child_,3);
+  LOAD_ARRAY_TYPE(p,int,ghost_,3);
   LOAD_OBJECT_PTR_TYPE(p,Refresh,refresh_);
   new_refresh_ = true;
 
@@ -604,8 +604,8 @@ void FieldFace::print(const char * message)
 {
   CkPrintf (" FieldFace   %s %p\n",message,(void*)this);
   CkPrintf ("    face_    %d %d %d\n",face_[0],face_[1],face_[2]);
-  CkPrintf ("    ghost_   %d %d %d\n",ghost_[0],ghost_[1],ghost_[2]);
   CkPrintf ("    child_   %d %d %d\n",child_[0],child_[1],child_[2]);
+  CkPrintf ("    ghost_   %d %d %d\n",ghost_[0],ghost_[1],ghost_[2]);
   CkPrintf ("    face_type_ %d\n",face_type_);
   if (refresh_) refresh_->print();
 }
@@ -622,9 +622,8 @@ void FieldFace::mul_by_density_
   const std::string field_name = field.field_name(index_field);
 
   const bool scale_by_density =
-    (face_type_ != 0) &&
-    groups->is_in (field_name,"make_field_conservative");
-  
+    field.is_specific(index_field) && (face_type_ != 0);
+
   if (scale_by_density) {
 
     const int index_density = field.field_id ("density");
@@ -661,8 +660,7 @@ void FieldFace::div_by_density_
   const std::string field_name = field.field_name(index_field);
 
   const bool scale_by_density =
-    (face_type_ != 0) &&
-    groups->is_in (field_name,"make_field_conservative");
+    field.is_specific(index_field) && (face_type_ != 0);
 
   if (scale_by_density) {
 

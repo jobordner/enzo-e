@@ -25,14 +25,10 @@
  }
 
  Group {
-     list = [ "conserved", "make_field_conservative" ];
+     list = [ "conserved" ];
      conserved {
          field_list = [ "density", "total_energy", "velocity_x", "velocity_y",
                         "velocity_z" ];
-     }
-     make_field_conservative {
-         field_list = [ "velocity_x", "velocity_y", "velocity_z",
-                        "total_energy" ];
      }
  }
 

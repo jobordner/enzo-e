@@ -12,8 +12,8 @@
 ************************************************************************/
 
 #include <stdio.h>
-#include "macros_and_parameters.h"
 #include "CUDAUtil.h"
+#define SUCCESS 1
 
 extern "C"
 int InitGPU(int ProcessRank)

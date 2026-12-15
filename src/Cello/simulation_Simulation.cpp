@@ -450,7 +450,6 @@ void Simulation::initialize_performance_() throw()
   p->new_region(iperf_cycle,              "cycle");
   p->new_region(iperf_initial,            "initial");
 
-  const bool in_charm = true;
   p->new_region(iperf_adapt,                 "adapt");
   p->new_region(iperf_adapt_enter,           "adapt_enter");
   p->new_region(iperf_adapt_end,             "adapt_end");
