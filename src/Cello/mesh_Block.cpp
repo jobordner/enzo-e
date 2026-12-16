@@ -89,6 +89,8 @@ void Block::initialize_after_refinement(MsgRefine * msg)
   init_data_allocate_(msg->num_field_blocks_,
                       msg->nx_, msg->ny_, msg->nz_);
 
+  init_update_simulation_();
+
   init_adapt_(msg->adapt_parent_,
               msg->num_adapt_steps_,
               msg->face_level_);
@@ -99,8 +101,6 @@ void Block::initialize_after_refinement(MsgRefine * msg)
 
   // Do not migrate the root Block (0,0,0) level (0)
   setMigratable(! index_.is_root());
-
-  init_update_simulation_();
 
   end_initialize_();
 
