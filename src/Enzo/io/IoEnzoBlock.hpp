@@ -90,13 +90,13 @@ private:
 
   int index_enzo_;
 
-  enzo_float enzo_dt_;
-  enzo_float enzo_GridLeftEdge_[3];
+  double enzo_dt_;
+  double enzo_GridLeftEdge_[3];
   int enzo_GridDimension_[3];
   int enzo_GridStartIndex_[3];
   int enzo_GridEndIndex_[3];
-  enzo_float enzo_CellWidth_[3];
-  enzo_float enzo_redshift_;
+  double enzo_CellWidth_[3];
+  double enzo_redshift_;
 };
 
 #endif /* IO_IO_ENZO_BLOCK_HPP */

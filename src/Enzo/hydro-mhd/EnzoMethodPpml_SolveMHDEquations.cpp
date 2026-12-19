@@ -102,8 +102,6 @@ int EnzoMethodPpml::SolveMHDEquations( EnzoBlock& block, enzo_float dt )
     /* compute global start index for left edge of entire grid
        (including boundary zones) */
 
-    enzo_float lower[3];
-    block.lower(lower,lower+1,lower+2);
     int im3[3],ip3[3];
 
     {
@@ -112,7 +110,11 @@ int EnzoMethodPpml::SolveMHDEquations( EnzoBlock& block, enzo_float dt )
       const int id = field.field_id("density");
       field.ghost_depth(id,g3,g3+1,g3+2);
       field.dimensions (id,m3,m3+1,m3+2);
-      block.cell_width(h3,h3+1,h3+2);
+      double hx,hy,hz;
+      block.cell_width(&hx,&hy,&hz);
+      h3[0]=hx;
+      h3[1]=hy;
+      h3[2]=hz;
       for (dim = 0; dim < GridRank; dim++) {
         im3[dim]=g3[dim];
         ip3[dim]=m3[dim]-g3[dim]-1;
@@ -183,9 +185,11 @@ int EnzoMethodPpml::SolveMHDEquations( EnzoBlock& block, enzo_float dt )
 
     int mx,my,mz;
     field.dimensions(field.field_id("density"),&mx,&my,&mz);
-    enzo_float hx,hy,hz;
-    block.cell_width(&hx,&hy,&hz);
-      FORTRAN_NAME(ppml)
+    double hxd,hyd,hzd;
+    block.cell_width(&hxd,&hyd,&hzd);
+    enzo_float hx=hxd, hy=hyd, hz=hzd;
+    
+    FORTRAN_NAME(ppml)
 	(density,velox,   veloy,   veloz,   bfieldx,   bfieldy,   bfieldz,
 	 dens_rx,velox_rx,veloy_rx,veloz_rx,bfieldx_rx,bfieldy_rx,bfieldz_rx,
 	 dens_ry,velox_ry,veloy_ry,veloz_ry,bfieldx_ry,bfieldy_ry,bfieldz_ry,

@@ -176,6 +176,16 @@ if (gpu)
    )
 endif()
 
+option(enable_exceptions "Whether to enable floating-point exceptions" OFF)
+if (enable_exceptions)
+   add_compile_definitions(CONFIG_ENABLE_EXCEPTIONS)
+endif()
+
+option(use_mfields "Whether to use MField class for mesh field data" OFF)
+if (use_mfields)
+   add_compile_definitions(USE_MFIELDS)
+endif()
+
 option(balance "Enable charm++ dynamic load balancing" ON)
 set(balancer_included "CommonLBs" CACHE STRING "Charm++ load balancer to include")
 set(balancer_default "RotateLB" CACHE STRING "Charm++ load balancer to use by default")

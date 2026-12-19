@@ -37,9 +37,11 @@ void EnzoBfieldMethodCT::register_target_block_
 
   EnzoBlock *enzo_block = enzo::block(block);
 
-  enzo_block->cell_width(cell_widths_,
-                         cell_widths_+1,
-                         cell_widths_+2);
+  double hx,hy,hz;
+  enzo_block->cell_width(&hx,&hy,&hz);
+  cell_widths_[0] = hx;
+  cell_widths_[1] = hy;
+  cell_widths_[2] = hz;
 
   if (first_initialization){
     // if num_partial_timesteps() > 1, setup temp_bfieldi_l_ (they

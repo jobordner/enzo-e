@@ -157,8 +157,9 @@ double EnzoMethodPpml::timestep (Block * block) throw()
     int iyp = m3[1] - g3[1] - 1;
     int izp = m3[2] - g3[2] - 1;
 
-    enzo_float hx,hy,hz;
-    enzo_block->cell_width(&hx,&hy,&hz);
+    double hx8,hy8,hz8;
+    enzo_block->cell_width(&hx8,&hy8,&hz8);
+    enzo_float hx=hx8,hy=hy8,hz=hz8;
 
     FORTRAN_NAME(calc_dt_ppml)
       (m3,m3+1,m3+2,

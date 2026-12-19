@@ -860,9 +860,8 @@ void Block::refresh_coarse_apply_ (Refresh * refresh)
             cello_float * coarse_field_src =
               field.coarse_values(index_field_src);
 
-            const float r = n3_f[0] / n3_c[0];
-            const cello_float rr = (r == 1) ? 1.0 : 1.0/cello::num_children();
-
+            const float r = std::max(1,n3_f[0] / n3_c[0]);
+            const cello_float rr = (r == 1.0) ? 1.0 : 1.0/cello::num_children();
 #ifdef CHECK
             ASSERT1 ("Block::refresh_coarse_apply",
                      "Field-to-coarse array axis ratio r=%g is not 1.0 or 2.0",

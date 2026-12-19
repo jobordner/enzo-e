@@ -153,16 +153,49 @@ void EnzoMethodPpm::compute ( Block * block) throw()
 
     get_color_offsets_(field,nc,m,color_offsets,color_field_list);
 
-    enzo_float *density, *total_energy, *internal_energy;
-    enzo_float *velocity_x, *velocity_y, *velocity_z;
-    enzo_float *acceleration_x, *acceleration_y, *acceleration_z;
+    enzo_float *density {nullptr};
+    enzo_float *internal_energy {nullptr};
+    enzo_float *total_energy {nullptr};
+    enzo_float *velocity_x {nullptr};
+    enzo_float *velocity_y {nullptr};
+    enzo_float *velocity_z {nullptr};
+    enzo_float *acceleration_x {nullptr};
+    enzo_float *acceleration_y {nullptr};
+    enzo_float *acceleration_z {nullptr};
 
     get_fields_
       (field,m,
-       &density,&total_energy,&internal_energy,
-       &velocity_x,&velocity_y,&velocity_z,
-       &acceleration_x,&acceleration_y,&acceleration_z);
+       &density,
+       &total_energy,
+       &internal_energy,
+       &velocity_x,
+       &velocity_y,
+       &velocity_z,
+       &acceleration_x,
+       &acceleration_y,
+       &acceleration_z);
 
+#ifdef CONFIG_USE_CUDA
+    enzo_float *gpu_density {nullptr};
+    enzo_float *gpu_internal_energy {nullptr};
+    enzo_float *gpu_total_energy {nullptr};
+    enzo_float *gpu_velocity_x {nullptr};
+    enzo_float *gpu_velocity_y {nullptr};
+    enzo_float *gpu_velocity_z {nullptr};
+    enzo_float *gpu_acceleration_x {nullptr};
+    enzo_float *gpu_acceleration_y {nullptr};
+    enzo_float *gpu_acceleration_z {nullptr};
+    if (use_gpu_) {
+      gpu_get_fields_
+        (field,m,
+         &gpu_density,&gpu_total_energy,&gpu_internal_energy,
+         &gpu_velocity_x,&gpu_velocity_y,&gpu_velocity_z,
+         &gpu_acceleration_x,&gpu_acceleration_y,&gpu_acceleration_z);
+
+      void * test_void;
+      cello::cuda::cpu_to_gpu(density,gpu_density,m);
+        }
+#endif
     // Get fluid properties
     int idual;
     enzo_float gamma,dual_eta1,dual_eta2;
@@ -230,8 +263,8 @@ void EnzoMethodPpm::compute ( Block * block) throw()
 
     EnzoPhysicsCosmology * cosmology = enzo::cosmology();
 
-    double time = enzo_block->time();
-    double dt   = enzo_block->dt();
+    enzo_float time = enzo_block->time();
+    enzo_float dt   = enzo_block->dt();
     if (comoving_coordinates_) {
       cosmology->compute_expansion_factor(&cosmo_a, &cosmo_dadt, time+0.5*dt);
     }
@@ -242,7 +275,7 @@ void EnzoMethodPpm::compute ( Block * block) throw()
 
     /* Create a cell width array to pass (and convert to absolute coords). */
 
-    enzo_float h3[3];
+    double h3[3];
     enzo_block->cell_width(h3,h3+1,h3+2);
     enzo_float * CellWidthTemp[3];
 
@@ -391,8 +424,9 @@ double EnzoMethodPpm::timestep ( Block * block ) throw()
   int iyp = my - gy - 1;
   int izp = mz - gz - 1;
 
-  enzo_float hx,hy,hz;
-  enzo_block->cell_width(&hx,&hy,&hz);
+  double hxd,hyd,hzd;
+  enzo_block->cell_width(&hxd,&hyd,&hzd);
+  enzo_float hx=hxd ,hy=hyd, hz=hzd;
 
   FORTRAN_NAME(calc_dt)(&rank,
                         &mx, &my, &mz,
@@ -542,6 +576,27 @@ void EnzoMethodPpm::get_fields_
 
 //----------------------------------------------------------------------
 
+#ifdef CONFIG_USE_CUDA
+
+void EnzoMethodPpm::gpu_get_fields_
+(Field field, int m,
+ enzo_float ** gpu_density,
+ enzo_float ** gpu_total_energy,
+ enzo_float ** gpu_internal_energy,
+ enzo_float ** gpu_velocity_x,
+ enzo_float ** gpu_velocity_y,
+ enzo_float ** gpu_velocity_z,
+ enzo_float ** gpu_acceleration_x,
+ enzo_float ** gpu_acceleration_y,
+ enzo_float ** gpu_acceleration_z)
+{
+  *gpu_density = cello::cuda::allocate_array(m);
+  cello::cuda::print_sum(*gpu_density,m);
+}
+
+#endif
+//----------------------------------------------------------------------
+
 void EnzoMethodPpm::get_fluid_properties
 (enzo_float * gamma,
  enzo_float * dual_eta1,
@@ -620,8 +675,10 @@ int EnzoMethodPpm::set_minimum_support_
     // I'm don't totally understand where the extra CosmoFactor comes in...
     // that was here earlier
 
-    enzo_float hx,hy,hz;
-    block->cell_width(&hx,&hy,&hz);
+    double hxd,hyd,hzd;
+    block->cell_width(&hxd,&hyd,&hzd);
+    enzo_float hx=hxd ,hy=hyd, hz=hzd;
+
     ASSERT("EnzoMethodPpm::set_minimum_support_()",
            "This function currently requires that cells are perfect cubes. "
            "The cell-widths are NOT all equal",

@@ -17,23 +17,30 @@ FieldData::FieldData
  const FieldDescr * field_descr,
  int nx, int ny, int nz
  ) throw()
-  : array_permanent_(),
-    array_temporary_(),
-#ifdef CONFIG_USE_GPU
-    gpu_index_(0),
-    gpu_array_permanent_()
-    gpu_array_temporary_()
-    gpu_array_permanent_modified_()
-    gpu_array_temporary_modified_()
+  :
+#ifdef USE_MFIELDS
+  mfields_(),
+#else
+  array_permanent_(),
+  array_permanent_modified_(),
 #endif
-    ghosts_allocated_(true),
-    history_id_(),
-    history_time_(),
-    units_scaling_(),
-    owns_array_(true),
-    coalesced_array_(false),
-    coarse_dimensions_(),
-    array_coarse_()
+  array_temporary_(),
+  array_temporary_modified_(),
+#ifdef CONFIG_USE_GPU
+  gpu_index_(0),
+  gpu_array_permanent_()
+  gpu_array_permanent_modified_()
+  gpu_array_temporary_()
+  gpu_array_temporary_modified_()
+#endif
+  coarse_dimensions_(),
+  array_coarse_(),
+  ghosts_allocated_(true),
+  history_id_(),
+  history_time_(),
+  units_scaling_(),
+  owns_array_(true),
+  coalesced_array_(false)
 {
   if (nx != 0) {
     size_[0] = nx;
@@ -64,8 +71,11 @@ void FieldData::pup(PUP::er &p)
   TRACEPUP;
 
   PUParray(p,size_,3);
-
+#ifdef USE_MFIELDS
+  p | mfields_;
+#else
   p | array_permanent_;
+#endif
   p | array_temporary_;
 
 #ifdef CONFIG_USE_GPU
@@ -162,7 +172,11 @@ cello_float * FieldData::values
 
       const int num_fields = field_descr->field_count();
       if (0 <= id_field && id_field < num_fields) {
-	values = array_permanent_[id_field].data();
+#ifdef USE_MFIELDS
+        values = mfields_[id_field].data();
+#else
+        values = array_permanent_[id_field].data();
+#endif
       }
 
     } else {
@@ -172,7 +186,7 @@ cello_float * FieldData::values
       int id_temp = id_field - field_descr->num_permanent();
 
       if (0 <= id_temp && id_temp < int(array_temporary_.size())) {
-	if (array_temporary_[id_temp].size() > 0) {
+        if (array_temporary_[id_temp].size() > 0) {
           values = array_temporary_[id_temp].data();
         }
       }
@@ -340,7 +354,11 @@ void FieldData::clear
        id_field <= id_field_last;
        id_field++) {
     const int m = dimensions (field_descr,id_field);
+#ifdef USE_MFIELDS
+    cello_float * array = mfields_[id_field].data();
+#else
     cello_float * array = array_permanent_[id_field].data();
+#endif
     std::fill_n(array,m,value);
   }
 }
@@ -358,8 +376,13 @@ void FieldData::copy
   int gx,gy,gz;
   const int m = dimensions(field_descr,id_src,&mx,&my,&mz);
   field_descr->ghost_depth(id_src,&gx,&gy,&gz);
+#ifdef USE_MFIELDS
+  cello_float * src  = mfields_[id_src].data();
+  cello_float * dst  = mfields_[id_dst].data();
+#else
   cello_float * src  = array_permanent_[id_src].data();
   cello_float * dst  = array_permanent_[id_dst].data();
+#endif
   if (l_ghost) {
     for (int i=0; i<m; i++) {
       dst[i] = src[i];
@@ -396,10 +419,18 @@ void FieldData::allocate_permanent
 
   // Allocate permanent fields
   const int np = field_descr->num_permanent();
+#ifdef USE_MFIELDS
+  mfields_.resize(np);
+#else
   array_permanent_.resize(np);
+#endif
   for (int ip=0; ip<np; ip++) {
     const int m = dimensions(field_descr,ip);
+#ifdef USE_MFIELDS
+    mfields_[ip].array().resize(m);
+#else
     array_permanent_[ip].resize(m);
+#endif
   }
 
   // Allocate any "temporary" fields for history
@@ -415,7 +446,7 @@ void FieldData::allocate_permanent
 //----------------------------------------------------------------------
 
 void FieldData::allocate_temporary (const FieldDescr * field_descr,
-				    int id_field) throw ()
+                                    int id_field) throw ()
 
 {
   allocate_coarse(field_descr,id_field);
@@ -437,12 +468,12 @@ void FieldData::allocate_temporary (const FieldDescr * field_descr,
 
 //----------------------------------------------------------------------
 
-void FieldData::allocate_gpu_permanent
+void FieldData::gpu_allocate_permanent
 (const FieldDescr * field_descr) throw()
 {
 
   // Error check size
-  ASSERT ("FieldData::allocate_gpu_permanent",
+  ASSERT ("FieldData::gpu_allocate_permanent",
           "Allocate called with zero field size",
           (size_[0] > 0 && size_[1] > 0 && size_[2] > 0));
 
@@ -451,7 +482,7 @@ void FieldData::allocate_gpu_permanent
   gpu_array_permanent_.resize(np);
   for (int ip=0; ip<np; ip++) {
     const int m = dimensions(field_descr,ip);
-    ERROR ("FieldData::allocate_gpu_permanent",
+    ERROR ("FieldData::gpu_allocate_permanent",
            "Not implemeted yet");
     gpu_array_permanent_[ip] =
       cello::cuda::allocate_array (m);
@@ -462,15 +493,15 @@ void FieldData::allocate_gpu_permanent
   for (int ih=0; ih<nh; ih++) {
     for (int ip=0; ip<np; ip++) {
       const int i = ip + np*(ih+1);
-      allocate_gpu_temporary (field_descr,history_id_[i]);
+      gpu_allocate_temporary (field_descr,history_id_[i]);
     }
   }
 }
 
 //----------------------------------------------------------------------
 
-void FieldData::allocate_gpu_temporary (const FieldDescr * field_descr,
-				    int id_field) throw ()
+void FieldData::gpu_allocate_temporary (const FieldDescr * field_descr,
+                                    int id_field) throw ()
 
 {
   allocate_coarse(field_descr,id_field);
@@ -574,10 +605,14 @@ void FieldData::deallocate_coarse (int index_field) throw()
 void FieldData::deallocate_permanent () throw()
 {
   if (owns_array_) {
+#ifdef USE_MFIELDS
+    mfields_.clear();
+#else
     for (int ip=0; ip<array_permanent_.size(); ip++) {
       array_permanent_[ip].clear();
     }
     array_permanent_.clear();
+#endif
   }
 }
 
@@ -711,7 +746,7 @@ void FieldData::save_history (const FieldDescr * field_descr, double time)
     // Shuffle remaining id's
     for (int ih=nh; ih>1; ih--) {
       for (int ip=0; ip<np; ip++) {
-	history_id_[ip+np*(ih)] = history_id_[ip+np*(ih-1)];
+        history_id_[ip+np*(ih)] = history_id_[ip+np*(ih-1)];
       }
     }
 
@@ -755,8 +790,8 @@ void FieldData::units_scale_cgs
 
   // Error if scaling by 0.0
   ASSERT1("FieldData::units_scale_cgs()",
-	  "Trying to scale field %d by 0.0",
-	  id, (amount != 0.0));
+          "Trying to scale field %d by 0.0",
+          id, (amount != 0.0));
 
   // Unscale first if already scaled
   if (units_scaling_[id] != 1.0) {
@@ -783,8 +818,8 @@ void FieldData::units_scale_code (const FieldDescr * field_descr, int id, double
     double scale = 1.0 / amount;
     if (units_scaling_[id] != amount) {
       WARNING3("FieldData::units_scale_code()",
-	       "new scaling factor %g differs from old scaling factor %g for field %d\n",
-	       amount,units_scaling_[id],id);
+               "new scaling factor %g differs from old scaling factor %g for field %d\n",
+               amount,units_scaling_[id],id);
     }
     const int m = dimensions(field_descr,id);
     cello_float * array = values(field_descr,id);
@@ -802,7 +837,11 @@ int FieldData::data_size (FieldDescr * field_descr) const
   int size = 0;
 
   SIZE_ARRAY_TYPE(size,int,size_,3);
+#ifdef USE_MFIELDS
+  SIZE_VECTOR_OBJECT_TYPE(size,MField,mfields_);
+#else
   SIZE_VECTOR_TYPE(size,cello_float,array_permanent_);
+#endif
   SIZE_VECTOR_VECTOR_TYPE(size,cello_float,array_temporary_);
   SIZE_SCALAR_TYPE(size,bool,ghosts_allocated_);
   SIZE_VECTOR_TYPE(size,int,history_id_);
@@ -819,12 +858,16 @@ int FieldData::data_size (FieldDescr * field_descr) const
 //----------------------------------------------------------------------
 
 char * FieldData::save_data (FieldDescr * field_descr,
-				char * buffer) const
+                                char * buffer) const
 {
   char * pc = buffer;
 
   SAVE_ARRAY_TYPE(pc,int,size_,3);
+#ifdef USE_MFIELDS
+  SAVE_VECTOR_OBJECT_TYPE(pc,MField,mfields_);
+#else
   SAVE_VECTOR_TYPE(pc,cello_float,array_permanent_);
+#endif
   SAVE_VECTOR_VECTOR_TYPE(pc,cello_float,array_temporary_);
   SAVE_SCALAR_TYPE(pc,bool,ghosts_allocated_);
   SAVE_VECTOR_TYPE(pc,int,history_id_);
@@ -836,9 +879,9 @@ char * FieldData::save_data (FieldDescr * field_descr,
   SAVE_VECTOR_VECTOR_TYPE(pc,cello_float,array_coarse_);
 
   ASSERT2("FieldData::save_data()",
-	  "Buffer has size %ld but expecting size %d",
-	  (pc-buffer),data_size(field_descr),
-	  ((pc-buffer) == data_size(field_descr)));
+          "Buffer has size %ld but expecting size %d",
+          (pc-buffer),data_size(field_descr),
+          ((pc-buffer) == data_size(field_descr)));
 
   return pc;
 }
@@ -851,7 +894,11 @@ char * FieldData::load_data (FieldDescr * field_descr,
   char * pc = buffer;
 
   LOAD_ARRAY_TYPE(pc,int,size_,3);
+#ifdef USE_MFIELDS
+  LOAD_VECTOR_OBJECT_TYPE(pc,MField,mfields_);
+#else
   LOAD_VECTOR_TYPE(pc,cello_float,array_permanent_);
+#endif
   LOAD_VECTOR_VECTOR_TYPE(pc,cello_float,array_temporary_);
   LOAD_SCALAR_TYPE(pc,bool,ghosts_allocated_);
   LOAD_VECTOR_TYPE(pc,int,history_id_);
@@ -863,9 +910,9 @@ char * FieldData::load_data (FieldDescr * field_descr,
   LOAD_VECTOR_VECTOR_TYPE(pc,cello_float,array_coarse_);
 
   ASSERT2("FieldData::load_data()",
-	  "Buffer has size %ld but expecting size %d",
-	  (pc-buffer),data_size(field_descr),
-	  ((pc-buffer) == data_size(field_descr)));
+          "Buffer has size %ld but expecting size %d",
+          (pc-buffer),data_size(field_descr),
+          ((pc-buffer) == data_size(field_descr)));
 
   return pc;
 }

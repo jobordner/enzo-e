@@ -751,7 +751,9 @@ namespace cello {
   }
 
 #ifdef CONFIG_USE_CUDA
+
   namespace cuda {
+
     cello_float * allocate_array (int size)
     {
       cello_float * array = nullptr;
@@ -763,7 +765,20 @@ namespace cello {
       cufree (array);
       array = nullptr;
     }
-  }
+    void print_sum (cello_float *& array, int size)
+    {
+      gpu_print_sum(array,size);
+    }
+    void cpu_to_gpu(cello_float *& array_cpu, cello_float *& array_gpu, int size)
+    {
+      cuh2df (array_cpu,array_gpu,size);
+    }
+    void gpu_to_cpu(cello_float *& array_gpu, cello_float *& array_cpu, int size) {
+      cud2hf (array_gpu,array_cpu,size);
+    }
+
+  } // namespace cuda
+
 #endif
 
 

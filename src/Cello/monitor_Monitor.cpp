@@ -115,6 +115,16 @@ void Monitor::header () const
   // print ("Define","BUILD DATE (UTC)    %s",CELLO_DATE);
   // print ("Define","BUILD TIME (UTC)    %s",CELLO_TIME);
   print ("Define","CELLO_VERSION       %s", CELLO_VERSION);
+#ifdef USE_MFIELDS
+  print ("Define","USE_MFIELDS         %s","Yes");
+#else
+  print ("Define","USE_MFIELDS         %s","no");
+#endif
+#ifdef PROHIBIT_EXCEPTIONS
+  print ("Define","PROHIBIT_EXCEPTIONS %s","Yes");
+#else
+  print ("Define","PROHIBIT_EXCEPTIONS %s","no");
+#endif
 #ifdef CONFIG_HAVE_VERSION_CONTROL
   print ("Define","CHANGESET           %s",CELLO_CHANGESET);
   print ("Define","BRANCH              %s",CELLO_BRANCH);

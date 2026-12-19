@@ -41,11 +41,11 @@ void IoEnzoBlock::set_block (Block * block) throw()
   Field field = block->data()->field();
   const int id = field.field_id("density");
 
-  enzo_float lower[3];
+  double lower[3];
   block->lower(lower,lower+1,lower+2);
 
   int g3[3],m3[3];
-  enzo_float h3[3];
+  double h3[3];
   field.dimensions(id,m3,m3+1,m3+2);
   field.ghost_depth(id,g3,g3+1,g3+2);
   enzo_block->cell_width(h3,h3+1,h3+2);
@@ -83,12 +83,12 @@ void IoEnzoBlock::meta_value
     if (index == index_count++) {
 
       *buffer = (void *) & enzo_dt_;
-      *type   = type_enzo_float;
+      *type   = type_double;
 
     } else if (index == index_count++) {
 
       *buffer = (void *) enzo_GridLeftEdge_;
-      *type   = type_enzo_float;
+      *type   = type_double;
       *nxd     = 3;
 
     } else if (index == index_count++) {
@@ -112,13 +112,13 @@ void IoEnzoBlock::meta_value
     } else if (index == index_count++) {
 
       *buffer = (void *) enzo_CellWidth_;
-      *type   = type_enzo_float;
+      *type   = type_double;
       *nxd     = 3;
 
     } else if (index == index_count++) {
 
       *buffer = (void *) & enzo_redshift_;
-      *type   = type_enzo_float;
+      *type   = type_double;
     }
   }
 }
@@ -140,13 +140,13 @@ int IoEnzoBlock::data_size () const
   size += IoBlock::data_size();
 
   SIZE_SCALAR_TYPE(size,int, index_enzo_);
-  SIZE_SCALAR_TYPE(size,enzo_float,enzo_dt_);
-  SIZE_ARRAY_TYPE(size,enzo_float,enzo_GridLeftEdge_,3);
+  SIZE_SCALAR_TYPE(size,double,enzo_dt_);
+  SIZE_ARRAY_TYPE(size,double,enzo_GridLeftEdge_,3);
   SIZE_ARRAY_TYPE(size,int, enzo_GridDimension_,3);
   SIZE_ARRAY_TYPE(size,int, enzo_GridStartIndex_,3);
   SIZE_ARRAY_TYPE(size,int, enzo_GridEndIndex_,3);
-  SIZE_ARRAY_TYPE(size,enzo_float,enzo_CellWidth_,3);
-  SIZE_SCALAR_TYPE(size,enzo_float,enzo_redshift_);
+  SIZE_ARRAY_TYPE(size,double,enzo_CellWidth_,3);
+  SIZE_SCALAR_TYPE(size,double,enzo_redshift_);
 
   return size;
 }
@@ -160,13 +160,13 @@ char * IoEnzoBlock::save_data (char * buffer) const
   pc = IoBlock::save_data(pc);
   
   SAVE_SCALAR_TYPE(pc,int, index_enzo_);
-  SAVE_SCALAR_TYPE(pc,enzo_float,enzo_dt_);
-  SAVE_ARRAY_TYPE(pc,enzo_float,enzo_GridLeftEdge_,3);
+  SAVE_SCALAR_TYPE(pc,double,enzo_dt_);
+  SAVE_ARRAY_TYPE(pc,double,enzo_GridLeftEdge_,3);
   SAVE_ARRAY_TYPE(pc,int, enzo_GridDimension_,3);
   SAVE_ARRAY_TYPE(pc,int, enzo_GridStartIndex_,3);
   SAVE_ARRAY_TYPE(pc,int, enzo_GridEndIndex_,3);
-  SAVE_ARRAY_TYPE(pc,enzo_float,enzo_CellWidth_,3);
-  SAVE_SCALAR_TYPE(pc,enzo_float,enzo_redshift_);
+  SAVE_ARRAY_TYPE(pc,double,enzo_CellWidth_,3);
+  SAVE_SCALAR_TYPE(pc,double,enzo_redshift_);
 
   ASSERT2 ("IoEnzoBlock::save_data()",
   	   "Expecting buffer size %d actual size %d",
@@ -186,13 +186,13 @@ char * IoEnzoBlock::load_data (char * buffer)
   pc = IoBlock::load_data(pc);
   
   LOAD_SCALAR_TYPE(pc,int, index_enzo_);
-  LOAD_SCALAR_TYPE(pc,enzo_float,enzo_dt_);
-  LOAD_ARRAY_TYPE(pc,enzo_float,enzo_GridLeftEdge_,3);
+  LOAD_SCALAR_TYPE(pc,double,enzo_dt_);
+  LOAD_ARRAY_TYPE(pc,double,enzo_GridLeftEdge_,3);
   LOAD_ARRAY_TYPE(pc,int, enzo_GridDimension_,3);
   LOAD_ARRAY_TYPE(pc,int, enzo_GridStartIndex_,3);
   LOAD_ARRAY_TYPE(pc,int, enzo_GridEndIndex_,3);
-  LOAD_ARRAY_TYPE(pc,enzo_float,enzo_CellWidth_,3);
-  LOAD_SCALAR_TYPE(pc,enzo_float,enzo_redshift_);
+  LOAD_ARRAY_TYPE(pc,double,enzo_CellWidth_,3);
+  LOAD_SCALAR_TYPE(pc,double,enzo_redshift_);
 
   return pc;
 }

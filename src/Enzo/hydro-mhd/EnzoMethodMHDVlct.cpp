@@ -422,9 +422,11 @@ void EnzoMethodMHDVlct::compute ( Block * block) throw()
     }
 
     std::array<enzo_float,3> cell_widths_xyz;
-    block->cell_width(&cell_widths_xyz.data()[0],
-                      &cell_widths_xyz.data()[1],
-                      &cell_widths_xyz.data()[2]);
+    double hx,hy,hz;
+    block->cell_width(&hx,&hy,&hz);
+    cell_widths_xyz[0] = hx;
+    cell_widths_xyz[1] = hy;
+    cell_widths_xyz[2] = hz;
 
     const double dt = block->dt();
 
@@ -573,8 +575,9 @@ double EnzoMethodMHDVlct::timestep ( Block * block ) throw()
 
   // widths of cells
   EnzoBlock * enzo_block = enzo::block(block);
-  enzo_float dx,dy,dz;
-  enzo_block->cell_width(&dx,&dy,&dz);
+  double dx8,dy8,dz8;
+  enzo_block->cell_width(&dx8,&dy8,&dz8);
+  enzo_float dx=dx8,dy=dy8,dz=dz8;
 
   // compute the actual timestep
   double dtBaryons = integrator_->timestep(integration_map, pressure,

@@ -1301,7 +1301,10 @@ namespace cello {
 #ifdef CONFIG_USE_CUDA
   namespace cuda {
     cello_float * allocate_array (int size);
-    void deallocate_array (void *& array);
+    void deallocate_array (cello_float *& array);
+    void print_sum (cello_float *&, int size);
+    void cpu_to_gpu(cello_float *&, cello_float *&, int size);
+    void gpu_to_cpu(cello_float *&, cello_float *&, int size);
   }
 #endif
 }

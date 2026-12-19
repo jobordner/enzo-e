@@ -220,10 +220,10 @@ public: // interface
 #ifdef CONFIG_USE_CUDA
 
   /// Allocate storage for the permanent fields
-  void allocate_gpu_permanent(const FieldDescr *) throw();
+  void gpu_allocate_permanent(const FieldDescr *) throw();
 
   /// Allocate storage for the temporary fields
-  void allocate_gpu_temporary(const FieldDescr *, int id) throw ();
+  void gpu_allocate_temporary(const FieldDescr *, int id) throw ();
 
 #endif /* CONFIG_USE_CUDA */
 
@@ -361,26 +361,34 @@ private: // attributes
   /// Size of fields, assuming centered
   int size_[3];
 
+#ifdef USE_MFIELDS
+  std::vector< MField > mfields_;
+#else
   /// Array of permanent fields
   std::vector< std::vector<cello_float> > array_permanent_;
+  /// Whether permanent fields have been modified
+  std::vector < int > array_permanent_modified_;
+#endif
 
-  /// Array of temporary fields
+
+  /// Whether temporary fields have been modified
   std::vector< std::vector<cello_float> > array_temporary_;
+  /// Whether temporary fields have been modified
+  std::vector < int > array_temporary_modified_;
 
 #ifdef CONFIG_USE_CUDA
   /// GPU index owning GPU data when multiple GPU's are present
   int gpu_index_;
 
-  /// Array of (GPU) fields
+  /// Array of permanent GPU fields
   std::vector< cello_float * > gpu_array_permanent_;
+  /// Whether GPU permanent field have been modified
+  std::vector < int > gpu_array_permanent_modified_;
 
-  /// Array of temporary fields
+  /// Array of GPU temporary fields
   std::vector< cello_float * > gpu_array_temporary_;
-
-  /// Whether CPU or GPU permanent arrays have been modified
-  std::vector < int > array_permanent_modified_;
-  /// Whether CPU or GPU temporary arrays have been modified
-  std::vector < int > array_temporary_modified_;
+  /// Whether GPU temporary fields have been modified
+  std::vector < int > gpu_array_temporary_modified_;
 
 #endif /* CONFIG_USE_CUDA */
 

@@ -64,6 +64,14 @@ protected: // methods
    enzo_float ** vx, enzo_float ** vy, enzo_float ** vz,
    enzo_float ** ax, enzo_float ** ay, enzo_float ** az);
 
+#ifdef CONFIG_USE_CUDA
+  void gpu_get_fields_
+  (Field field, int m,
+   enzo_float ** de, enzo_float ** te, enzo_float ** ie,
+   enzo_float ** vx, enzo_float ** vy, enzo_float ** vz,
+   enzo_float ** ax, enzo_float ** ay, enzo_float ** az);
+#endif
+
   void get_fluid_properties
   ( enzo_float * gamma,
     enzo_float *dual_eta1,

@@ -84,6 +84,8 @@ class FieldFace;
 #include "data_ScalarData.hpp"
 #include "data_Scalar.hpp"
 
+#include "data_MField.hpp"
+
 #include "data_FieldDescr.hpp"
 #include "data_FieldData.hpp"
 #include "data_Field.hpp"

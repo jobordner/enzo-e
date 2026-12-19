@@ -83,6 +83,8 @@ void pngio::write(const std::string& fname, double* data, int width,
       if (value < min) value = min;
       if (value > max) value = max;
 
+      if (max <= min) max = min + 1.e-6*(1.0 + min);
+      
       if (min <= value && value <= max) {
 
 	// map v to lower colormap index
