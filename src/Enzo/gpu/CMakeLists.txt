@@ -5,17 +5,18 @@ add_library(Enzo_gpu
    CoolData.h
    CUDAUtil.h
    cuPPM.cu
-   cuPPM.h
-   fortran.def
    cuPPM.cuh
+   cuPPM.h
    EquilibriumTable.h
    Fluxes.h
+   fortran.def
+   gpu.hpp
    macros_and_parameters.h
    message.h
    RadiationFieldData.h
    RateData.h
-   SaveSubgridFluxCUDA.h
    SaveSubgridFluxCUDA.cu
+   SaveSubgridFluxCUDA.h
    TestProblemData.h
    transpose_cuda.cuh
    typedefs.h
@@ -28,4 +29,5 @@ add_library(Enzo::gpu ALIAS Enzo_gpu)
 #   PUBLIC enzo ${CELLO_LIBS}
 # )
 target_link_options(Enzo_gpu PRIVATE ${Cello_TARGET_LINK_OPTIONS})
+target_compile_options(Enzo_gpu PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-G -g> )
 

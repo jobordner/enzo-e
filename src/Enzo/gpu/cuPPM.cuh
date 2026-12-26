@@ -18,8 +18,6 @@
 
 #define NBLOCK 128
 
-
-
 const float ft = 4.0f/3.0f;
 
 __forceinline__ __device__ float max3(float a1, float a2, float a3)
@@ -69,7 +67,6 @@ __global__ void calc_flatten_kernel(float *uslice, float *pslice,
                                   float *flatten)
 {
   const float omega1 = 0.75f, omega2 = 10.0f, epsilon = 0.33f;
-  
   float flatten_i, flatten_im1, flatten_ip1;
   // for (int k = k1; k <= k2; k++) {
   //   for (int j = j1; j <= j2; j++) {
@@ -307,6 +304,7 @@ __global__ void inteuler_kernel(float *dslice, float *pslice, int gravity,
   //     for (int i = i1; i <= i2+1; i++) {
   //int idx3d = (k*jdim+j)*idim + i;
   int idx3d = blockIdx.y*gridDim.x*blockDim.x + blockIdx.x*blockDim.x + threadIdx.x + i1;
+
   //int i = idx3d % idim;
   // int j = (idx3d % (idim*jdim)) / idim;
   // int k = idx3d / (idim*jdim);
@@ -1245,16 +1243,14 @@ __global__ void check_negative_states(float *dslice, float *eslice, float *df,
   if (idx3d <= size3d - 4 && i >= i1 && i <= i2) {
     if (dslice[idx3d] + (df[idx3d] - df[idx3d+1]) <= 0.0f ||
         eslice[idx3d] < 0.0f) {
-      /*      if (eslice[idx3d] < 0.0f)
-        printf("flux_twoshock: eslice < 0\n");
-      else
-        printf("flux_twoshock: dnu <= 0\n");
-      */
+      printf("flux_twoshock: %d fallback %g + (%g - %g)  %g\n",
+             idx3d,
+             dslice[idx3d],df[idx3d],df[idx3d+1], eslice[idx3d]);
+
       fallback[0] = 1;
     }
   }
 }
-                                      
 __global__ void calc_ges(float *ges, float *gesf,
                          float *geslice, float *dslice,
                          float gamma, float dx, float dt,
@@ -1455,19 +1451,18 @@ void PPM_CUDA(cuPPMData &Data,
   const int size = idim*jdim*kdim;
   dim3 block;
   dim3 grid;
-  printf ("PPM_CUDA %d %d %d\n",idim,jdim,kdim);
   block.x = NBLOCK, block.y = 1, block.z = 1;
 
   if (Para.PPMFlatteningParameter) {
     grid.x = ((size - 4) + block.x - 1)/block.x, grid.y = 1, grid.z = 1;
     if (grid.x > 65535)
       grid.y = (grid.x+255)/256, grid.x = 256;
-    
+
     calc_flatten_kernel<<<grid,block>>>(Data.uslice, Data.pslice,
                                       idim, jdim, kdim,
                                       i1, i2, j1, j2, k1, k2,
                                       Data.flatten);
-//    CUDA_SAFE_CALL( cudaGetLastError() );
+    CUDA_SAFE_CALL( cudaGetLastError() );
   }
 
   grid.x = ((size - 5) + NBLOCK - 1)/NBLOCK, grid.y = 1, grid.z = 1;
@@ -1494,7 +1489,7 @@ void PPM_CUDA(cuPPMData &Data,
     Data.vls, Data.vrs, Data.wls, Data.wrs,
     Para.NumberOfColours, Data.colslice, 
     Data.colls, Data.colrs);
-//  CUDA_SAFE_CALL( cudaGetLastError() );
+  CUDA_SAFE_CALL( cudaGetLastError() );
 
   int fallback = 0;
   switch (Para.RiemannSolver) {
@@ -1543,7 +1538,7 @@ void PPM_CUDA(cuPPMData &Data,
     cudaMemcpy(&fallback, Data.fallback, sizeof(int), cudaMemcpyDeviceToHost);
     if (fallback) {
       if (Para.RiemannSolverFallback) {
-        printf("falling back to HLL solver\n");
+        printf(":%d falling back to HLL solver\n",__LINE__);
         cudaMemset(Data.fallback, 0, sizeof(int));
         goto LABEL_HLL;
       } else {
@@ -1583,7 +1578,7 @@ void PPM_CUDA(cuPPMData &Data,
     cudaMemcpy(&fallback, Data.fallback, sizeof(int), cudaMemcpyDeviceToHost);
     if (fallback) {
       if (Para.RiemannSolverFallback) {
-        printf("falling back to HLL solver\n");
+        printf(":%d falling back to HLL solver\n",__LINE__);
         cudaMemset(Data.fallback, 0, sizeof(int));
         goto LABEL_HLL;
       } else {
@@ -1655,7 +1650,7 @@ void PPM_CUDA(cuPPMData &Data,
     Data.df, Data.ef, Data.uf, Data.vf, Data.wf,
     Data.gef, Data.ges, 
     Para.NumberOfColours, Data.colslice, Data.colf);
-//  CUDA_SAFE_CALL( cudaGetLastError() );
+  CUDA_SAFE_CALL( cudaGetLastError() );
 
   if (Para.DualEnergyFormalism) {
     grid.x = (size + NBLOCK - 1)/NBLOCK;

@@ -88,7 +88,7 @@ Simulation::Simulation
   snprintf (name,sizeof(name),"parameters-%02d.text",CkMyPe());
   parameters_->write(name);
 #endif
-  
+
   debug_open();
 
   monitor_ = Monitor::instance();

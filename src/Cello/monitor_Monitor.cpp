@@ -99,7 +99,6 @@ void Monitor::header () const
 #ifdef CELLO_REDUCE_TYPE_QUAD
   print ("Define","CELLO_REDUCE        quad");
 #endif
-
   print ("Define","CC                  %s",CELLO_CC);
   print ("Define","CFLAGS              %s",CELLO_CFLAGS);
   print ("Define","CPPDEFINES          %s",CELLO_CPPDEFINES);
@@ -107,24 +106,9 @@ void Monitor::header () const
   print ("Define","CXXFLAGS            %s",CELLO_CXXFLAGS);
   print ("Define","FORTRANFLAGS        %s",CELLO_FORTRANFLAGS);
   print ("Define","FORTRAN             %s",CELLO_FORTRAN);
-  // print ("Define","FORTRANLIBS         %s",CELLO_FORTRANLIBS);
-  // print ("Define","LIBPATH             %s",CELLO_LIBPATH);
-  // print ("Define","LINKFLAGS           %s",CELLO_LINKFLAGS);
   print ("Define","BUILD HOST          %s",CELLO_HOST);
   print ("Define","BUILD DIR           %s",CELLO_DIR);
-  // print ("Define","BUILD DATE (UTC)    %s",CELLO_DATE);
-  // print ("Define","BUILD TIME (UTC)    %s",CELLO_TIME);
   print ("Define","CELLO_VERSION       %s", CELLO_VERSION);
-#ifdef USE_MFIELDS
-  print ("Define","USE_MFIELDS         %s","Yes");
-#else
-  print ("Define","USE_MFIELDS         %s","no");
-#endif
-#ifdef PROHIBIT_EXCEPTIONS
-  print ("Define","PROHIBIT_EXCEPTIONS %s","Yes");
-#else
-  print ("Define","PROHIBIT_EXCEPTIONS %s","no");
-#endif
 #ifdef CONFIG_HAVE_VERSION_CONTROL
   print ("Define","CHANGESET           %s",CELLO_CHANGESET);
   print ("Define","BRANCH              %s",CELLO_BRANCH);
@@ -133,14 +117,29 @@ void Monitor::header () const
   // print ("Define","CHARM_VERSION       %d",CHARM_VERSION);
   // print ("Define","CHARM_BUILD         %s",CHARM_BUILD);
   print ("Define","CONFIG_NODE_SIZE    %d",CONFIG_NODE_SIZE);
+  print ("CHARM","CkNumPes()           %d",CkNumPes());
+  print ("CHARM","CkNumNodes()         %d",CkNumNodes());
+  print ("CHARM","CkNumHosts()         %d",CmiNumPhysicalNodes());
+#ifdef CONFIG_USE_CUDA
+  print ("Define","CONFIG_USE_CUDA     %s","Yes");
+#else
+  print ("Define","CONFIG_USE_CUDA     %s","no");
+#endif
+#ifdef CONFIG_USE_MFIELDS
+  print ("Define","CONFIG_USE_MFIELDS  %s","Yes");
+#else
+  print ("Define","CONFIG_USE_MFIELDS  %s","no");
+#endif
 #ifdef CONFIG_SMP_MODE
   print ("Define","CONFIG_SMP_MODE     %s","Yes");
 #else
   print ("Define","CONFIG_SMP_MODE     %s","no");
 #endif
-  print ("CHARM","CkNumPes()           %d",CkNumPes());
-  print ("CHARM","CkNumNodes()         %d",CkNumNodes());
-  print ("CHARM","CkNumHosts()         %d",CmiNumPhysicalNodes());
+#ifdef CONFIG_ENABLE_EXCEPTIONS
+  print ("Define","CONFIG_ENABLE_EXCEPTIONS %s","Yes");
+#else
+  print ("Define","CONFIG_ENABLE_EXCEPTIONS %s","no");
+#endif
 }
 
 //----------------------------------------------------------------------
