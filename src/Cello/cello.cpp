@@ -765,19 +765,39 @@ namespace cello {
       cufree (array);
       array = nullptr;
     }
-    void print_sum (cello_float *& array, int size)
+    void print_sum (cello_float * array, int size)
     {
       gpu_print_sum(array,size);
     }
-    void cpu_to_gpu(cello_float *& array_cpu, cello_float *& array_gpu, int size)
+    cello_float return_sum(cello_float * array, int size)
     {
-      cuh2df (array_cpu,array_gpu,size);
+      cello_float *tmp = (cello_float*)malloc(size*sizeof(cello_float));
+      cudaMemcpy(tmp, array, size*sizeof(cello_float), cudaMemcpyDeviceToHost);
+      cello_float sum = 0;
+      for (int i = 0; i < size; i++) {
+        sum += tmp[i];
+      }
+      free(tmp);
+      return sum;
     }
-    void gpu_to_cpu(cello_float *& array_gpu, cello_float *& array_cpu, int size) {
-      cud2hf (array_gpu,array_cpu,size);
+    void cpu_to_gpu(cello_float * array_cpu, cello_float * array_gpu, int size)
+    {
+      cuh2df (array_gpu,array_cpu,size*sizeof(cello_float));
+    }
+    void gpu_to_cpu(cello_float * array_gpu, cello_float * array_cpu, int size) {
+      cud2hf (array_cpu,array_gpu,size*sizeof(cello_float));
     }
 
   } // namespace cuda
+
+  cello_float return_sum(cello_float * array, int size)
+  {
+    cello_float sum = 0;
+    for (int i = 0; i < size; i++) {
+      sum += array[i];
+    }
+    return sum;
+  }
 
 #endif
 

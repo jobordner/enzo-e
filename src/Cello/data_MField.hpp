@@ -64,9 +64,20 @@ public: // interface
   void set_gpu_modified (bool gpu_modified = true)
   { gpu_modified_ = gpu_modified; }
   bool is_gpu_modified() const { return gpu_modified_; }
+
+  void gpu_to_cpu ();
+  void cpu_to_gpu();
 #endif
 
-  std::vector<cello_float> & array() { return array_; }
+  std::vector<cello_float> & array()
+  {
+    modified_ = true;
+    return array_;
+  }
+  const std::vector<cello_float> & array() const
+  {
+    return array_;
+  }
 
   void set_attributes(int mx, int my, int mz,
                       int gx, int gy, int gz)

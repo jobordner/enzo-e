@@ -66,6 +66,24 @@ public: // interface
                  std::string name, int history=0) throw ()
   { return values (field_descr,field_descr->field_id(name),history); }
 
+#ifdef CONFIG_USE_MFIELDS
+
+  MField & mfield (int id_field) {
+    return mfields_[id_field];
+  }
+  MField & mfield (const FieldDescr * field_descr,
+                   const std::string & name_field) {
+    return mfields_[field_descr->field_id(name_field)];
+  }
+  const MField & mfield (int id_field) const {
+    return mfields_[id_field];
+  }
+  const MField & mfield (const FieldDescr * field_descr,
+                         const std::string & name_field) const {
+    return mfields_[field_descr->field_id(name_field)];
+  }
+#endif
+
   /// Return array for the corresponding field, which may or may not
   /// contain ghosts depending on if they're allocated
   const cello_float * values (const FieldDescr *,
@@ -361,7 +379,7 @@ private: // attributes
   /// Size of fields, assuming centered
   int size_[3];
 
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   std::vector< MField > mfields_;
 #else
   /// Array of permanent fields
