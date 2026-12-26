@@ -352,6 +352,7 @@ void cuPPMSweep(cuPPMData &Data, cuPPMParameter &Para, float dtFixed, int dir)
     jdim = Para.GridDimension[0];
     kdim = Para.GridDimension[1];
   }
+
   float dx = Para.dx[dir];
 
   //

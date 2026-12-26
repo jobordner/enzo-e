@@ -8,6 +8,10 @@
 #ifndef ENZO_ENZO_METHOD_PPM_HPP
 #define ENZO_ENZO_METHOD_PPM_HPP
 
+#ifdef CONFIG_USE_CUDA
+#  include "Enzo/gpu/gpu.hpp"
+#endif
+
 class EnzoMethodPpm : public Method {
 
   /// @class    EnzoMethodPpm
@@ -65,11 +69,12 @@ protected: // methods
    enzo_float ** ax, enzo_float ** ay, enzo_float ** az);
 
 #ifdef CONFIG_USE_CUDA
-  void gpu_get_fields_
-  (Field field, int m,
-   enzo_float ** de, enzo_float ** te, enzo_float ** ie,
-   enzo_float ** vx, enzo_float ** vy, enzo_float ** vz,
-   enzo_float ** ax, enzo_float ** ay, enzo_float ** az);
+  void gpu_get_parameters_ (Block * block, cuPPMParameter * ppm_para);
+  void gpu_get_fields_     (Block * block, cuPPMData * ppm_data);
+  void gpu_put_fields_     (Block * block, cuPPMData * ppm_data);
+  void gpu_free_fields_    (Block * block, cuPPMData * ppm_data);
+  void gpu_ppm_sweeps_     (Block * block, cuPPMParameter & ppm_para,
+                            cuPPMData & ppm_data);
 #endif
 
   void get_fluid_properties
@@ -90,6 +95,8 @@ protected: // methods
    enzo_float * pressure_floor,
    std::vector<enzo_float> & color_field_list);
 
+  bool uses_dual_energy_formalism_();
+
   void prepare_array_
   (Block * block,int nc,
    int mx, int my, int mz,
@@ -102,7 +109,33 @@ protected: // methods
    int **uindex, int **vindex, int **windex, int **geindex, int **colindex,
    int * l3, int * u3);
 
-  protected: // attributes
+  void compute_cell_widths_(EnzoBlock * block,
+                            enzo_float cosmo_a,
+                            int m3[3],
+                            enzo_float * CellWidthTemp[3]);
+
+  enzo_float compute_cosmo_a_(enzo_float time, enzo_float dt);
+
+/// CPU implementation of PPM
+  void cpu_compute_ppm_( Block * block );
+
+#ifdef CONFIG_USE_CUDA
+  /// GPU implementation of PPM
+  void gpu_compute_ppm_( Block * block );
+
+  void gpu_init_field_(enzo_float *& array,
+                       const std::string & field_name,
+                       int m, Field field);
+  void gpu_init_field_
+  ( enzo_float *& gpu_array, enzo_float *& p,
+    const std::string & field_name,int m, Field field );
+
+  void gpu_copy_field_ ( enzo_float *& gpu_array,
+                         const std::string & field_name,
+                         int m, Field field );
+#endif
+
+protected: // attributes
 
   bool comoving_coordinates_;
   bool store_fluxes_for_corrections_;

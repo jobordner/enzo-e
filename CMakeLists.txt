@@ -24,6 +24,7 @@ if (gpu)
    set(CMAKE_CUDA_STANDARD 17)
    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
    set(CMAKE_CUDA_ARCHITECTURES native)
+
 else()
    project(Enzo-E VERSION 1.0.0 LANGUAGES C CXX Fortran)
 endif()
@@ -183,7 +184,7 @@ endif()
 
 option(use_mfields "Whether to use MField class for mesh field data" OFF)
 if (use_mfields)
-   add_compile_definitions(USE_MFIELDS)
+   add_compile_definitions(CONFIG_USE_MFIELDS)
 endif()
 
 option(balance "Enable charm++ dynamic load balancing" ON)
@@ -369,7 +370,6 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 add_subdirectory(src/Cello)
 add_subdirectory(src/Enzo)
 
-
 if (BUILD_TESTING)
   add_subdirectory(test)
 endif()
@@ -380,4 +380,5 @@ get_directory_property( CELLO_CPPDEFINES DIRECTORY src/Cello COMPILE_DEFINITIONS
 configure_file(auto_config.def.in auto_config.def ESCAPE_QUOTES @ONLY)
 
 set_property(CACHE CMAKE_INSTALL_PREFIX PROPERTY VALUE ${CMAKE_SOURCE_DIR})
+
 install(TARGETS enzo-e)

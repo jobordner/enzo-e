@@ -286,6 +286,22 @@ public: // interface
   std::shared_ptr<T[]> values_at (std::string name, double time)
   { return field_data_->values_at<T>(field_descr_,name,time); }
 
+#ifdef CONFIG_USE_MFIELDS
+
+  MField & mfield (int id_field) {
+    return field_data_->mfield(id_field);
+  }
+  MField & mfield (const std::string & name_field) {
+    return field_data_->mfield(field_descr_,name_field);
+  }
+  const MField & mfield (int id_field) const {
+    return field_data_->mfield(id_field);
+  }
+  const MField & mfield (const std::string & name_field) const {
+    return field_data_->mfield(field_descr_,name_field);
+  }
+#endif
+
   /// Return a CelloView that acts as a view of the corresponding field
   ///
   /// If the field cannot be found the program will abort with an error.

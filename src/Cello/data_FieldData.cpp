@@ -18,7 +18,7 @@ FieldData::FieldData
  int nx, int ny, int nz
  ) throw()
   :
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   mfields_(),
 #else
   array_permanent_(),
@@ -71,7 +71,7 @@ void FieldData::pup(PUP::er &p)
   TRACEPUP;
 
   PUParray(p,size_,3);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   p | mfields_;
 #else
   p | array_permanent_;
@@ -172,7 +172,7 @@ cello_float * FieldData::values
 
       const int num_fields = field_descr->field_count();
       if (0 <= id_field && id_field < num_fields) {
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
         values = mfields_[id_field].data();
 #else
         values = array_permanent_[id_field].data();
@@ -354,7 +354,7 @@ void FieldData::clear
        id_field <= id_field_last;
        id_field++) {
     const int m = dimensions (field_descr,id_field);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
     cello_float * array = mfields_[id_field].data();
 #else
     cello_float * array = array_permanent_[id_field].data();
@@ -376,7 +376,7 @@ void FieldData::copy
   int gx,gy,gz;
   const int m = dimensions(field_descr,id_src,&mx,&my,&mz);
   field_descr->ghost_depth(id_src,&gx,&gy,&gz);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   cello_float * src  = mfields_[id_src].data();
   cello_float * dst  = mfields_[id_dst].data();
 #else
@@ -419,14 +419,14 @@ void FieldData::allocate_permanent
 
   // Allocate permanent fields
   const int np = field_descr->num_permanent();
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   mfields_.resize(np);
 #else
   array_permanent_.resize(np);
 #endif
   for (int ip=0; ip<np; ip++) {
     const int m = dimensions(field_descr,ip);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
     mfields_[ip].array().resize(m);
 #else
     array_permanent_[ip].resize(m);
@@ -605,7 +605,7 @@ void FieldData::deallocate_coarse (int index_field) throw()
 void FieldData::deallocate_permanent () throw()
 {
   if (owns_array_) {
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
     mfields_.clear();
 #else
     for (int ip=0; ip<array_permanent_.size(); ip++) {
@@ -837,7 +837,7 @@ int FieldData::data_size (FieldDescr * field_descr) const
   int size = 0;
 
   SIZE_ARRAY_TYPE(size,int,size_,3);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   SIZE_VECTOR_OBJECT_TYPE(size,MField,mfields_);
 #else
   SIZE_VECTOR_TYPE(size,cello_float,array_permanent_);
@@ -863,7 +863,7 @@ char * FieldData::save_data (FieldDescr * field_descr,
   char * pc = buffer;
 
   SAVE_ARRAY_TYPE(pc,int,size_,3);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   SAVE_VECTOR_OBJECT_TYPE(pc,MField,mfields_);
 #else
   SAVE_VECTOR_TYPE(pc,cello_float,array_permanent_);
@@ -894,7 +894,7 @@ char * FieldData::load_data (FieldDescr * field_descr,
   char * pc = buffer;
 
   LOAD_ARRAY_TYPE(pc,int,size_,3);
-#ifdef USE_MFIELDS
+#ifdef CONFIG_USE_MFIELDS
   LOAD_VECTOR_OBJECT_TYPE(pc,MField,mfields_);
 #else
   LOAD_VECTOR_TYPE(pc,cello_float,array_permanent_);

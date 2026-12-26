@@ -12,14 +12,10 @@
 #include "Enzo/hydro-mhd/ppm_fortran/ppm_fortran.hpp"
 
 #ifdef CONFIG_USE_CUDA
-#  include "Enzo/gpu/macros_and_parameters.h"
-#  include "Enzo/gpu/typedefs.h"
-#  include "Enzo/gpu/Fluxes.h"
-#  include "Enzo/gpu/CUDAUtil.h"
-#  include "Enzo/gpu/SaveSubgridFluxCUDA.h"
-#  include "Enzo/gpu/cuPPM.h"
+#include "Enzo/gpu/gpu.hpp"
 #endif
 
+#define SINGLE_ARRAY
 //----------------------------------------------------------------------
 
 EnzoMethodPpm::EnzoMethodPpm (bool store_fluxes_for_corrections,
@@ -61,16 +57,16 @@ EnzoMethodPpm::EnzoMethodPpm (bool store_fluxes_for_corrections,
   cello::define_field("internal_energy");
   cello::define_field("pressure");
   if (rank >= 1) {
-      cello::define_field("velocity_x");
-      cello::define_field("acceleration_x");
+    cello::define_field("velocity_x");
+    cello::define_field("acceleration_x");
   }
   if (rank >= 2) {
-      cello::define_field("velocity_y");
-      cello::define_field("acceleration_y");
+    cello::define_field("velocity_y");
+    cello::define_field("acceleration_y");
   }
   if (rank >= 3) {
-      cello::define_field("velocity_z");
-      cello::define_field("acceleration_z");
+    cello::define_field("velocity_z");
+    cello::define_field("acceleration_z");
   }
 
   // Initialize default Refresh object
@@ -119,6 +115,27 @@ void EnzoMethodPpm::pup (PUP::er &p)
 void EnzoMethodPpm::compute ( Block * block) throw()
 {
 
+  if (use_gpu_) {
+
+#ifdef CONFIG_USE_CUDA
+    gpu_compute_ppm_(block);
+#else
+    ERROR("EnzoMethodPpm:::compute()",
+          "Calling gpu_compute_ppm_ without CONFIG_USE_CUDA");
+#endif
+
+  } else {
+
+    cpu_compute_ppm_(block);
+
+  }
+  block->compute_done();
+}
+
+//----------------------------------------------------------------------
+
+void EnzoMethodPpm::cpu_compute_ppm_( Block * block)
+{
   bool single_flux_array = true;
   allocate_fluxes_(block, single_flux_array);
 
@@ -175,27 +192,6 @@ void EnzoMethodPpm::compute ( Block * block) throw()
        &acceleration_y,
        &acceleration_z);
 
-#ifdef CONFIG_USE_CUDA
-    enzo_float *gpu_density {nullptr};
-    enzo_float *gpu_internal_energy {nullptr};
-    enzo_float *gpu_total_energy {nullptr};
-    enzo_float *gpu_velocity_x {nullptr};
-    enzo_float *gpu_velocity_y {nullptr};
-    enzo_float *gpu_velocity_z {nullptr};
-    enzo_float *gpu_acceleration_x {nullptr};
-    enzo_float *gpu_acceleration_y {nullptr};
-    enzo_float *gpu_acceleration_z {nullptr};
-    if (use_gpu_) {
-      gpu_get_fields_
-        (field,m,
-         &gpu_density,&gpu_total_energy,&gpu_internal_energy,
-         &gpu_velocity_x,&gpu_velocity_y,&gpu_velocity_z,
-         &gpu_acceleration_x,&gpu_acceleration_y,&gpu_acceleration_z);
-
-      void * test_void;
-      cello::cuda::cpu_to_gpu(density,gpu_density,m);
-        }
-#endif
     // Get fluid properties
     int idual;
     enzo_float gamma,dual_eta1,dual_eta2;
@@ -259,38 +255,14 @@ void EnzoMethodPpm::compute ( Block * block) throw()
        in comoving form (except for the expansion terms which are taken
        care of elsewhere). */
 
-    enzo_float cosmo_a = 1.0, cosmo_dadt = 0.0;
-
-    EnzoPhysicsCosmology * cosmology = enzo::cosmology();
-
     enzo_float time = enzo_block->time();
     enzo_float dt   = enzo_block->dt();
-    if (comoving_coordinates_) {
-      cosmology->compute_expansion_factor(&cosmo_a, &cosmo_dadt, time+0.5*dt);
-    }
-
-    ASSERT ("EnzoMethodPpm::compute()",
-            "comoving_coordinates enabled but missing EnzoPhysicsCosmology",
-            ! (comoving_coordinates_ && (cosmology == nullptr)) );
+    enzo_float cosmo_a = compute_cosmo_a_(time,dt);
 
     /* Create a cell width array to pass (and convert to absolute coords). */
 
-    double h3[3];
-    enzo_block->cell_width(h3,h3+1,h3+2);
     enzo_float * CellWidthTemp[3];
-
-    int rank = cello::rank();
-
-    for (int dim = 0; dim < MAX_DIMENSION; dim++) {
-      CellWidthTemp[dim] = new enzo_float [m3[dim]];
-      if (dim < rank) {
-        for (int i=0; i<m3[dim]; i++)
-          CellWidthTemp[dim][i] = (cosmo_a*h3[dim]);
-      } else {
-        for (int i=0; i<m3[dim]; i++)
-          CellWidthTemp[dim][i] = 1.0;
-      }
-    }
+    compute_cell_widths_(enzo_block,cosmo_a,m3,CellWidthTemp);
 
     /* call a Fortran routine to actually compute the hydro equations
        on this grid.
@@ -312,6 +284,25 @@ void EnzoMethodPpm::compute ( Block * block) throw()
     int steepening_int = steepening_;
 
     FluxData * flux_data = block->data()->flux_data();
+
+    int rank = cello::rank();
+
+  //   CkPrintf ("DEBUG_TIME_CELL %g  %g %g %g\n",
+  //             dt,
+  //             CellWidthTemp[0][0],
+  //             CellWidthTemp[1][0],
+  //             CellWidthTemp[2][0]);
+
+  // CkPrintf ("start %d %d %d end %d %d %d size %d %d %d\n",
+  //           *istart,
+  //           *jstart,
+  //           *kstart,
+  //           *iend,
+  //           *jend,
+  //           *kend
+  //           m3[0],
+  //           m3[1],
+  //           m3[2]);
     FORTRAN_NAME(ppm_de)
       (
        density, total_energy, velocity_x, velocity_y, velocity_z,
@@ -338,7 +329,7 @@ void EnzoMethodPpm::compute ( Block * block) throw()
        colindex, &pressure_floor, &density_floor,
        &error, ie_error_x,ie_error_y,ie_error_z,&num_ie_error
        );
-
+  
     // Copy color_field_list back to color fields
     for (int ic=0; ic<nc; ic++) {
       const std::string & field_name = field.groups()->item("color",ic);
@@ -362,93 +353,95 @@ void EnzoMethodPpm::compute ( Block * block) throw()
     //  delete [] color_offsets;
 
   }
-
-  block->compute_done();
-
 }
 
 //----------------------------------------------------------------------
 
-double EnzoMethodPpm::timestep ( Block * block ) throw()
+#ifdef CONFIG_USE_CUDA
+
+void EnzoMethodPpm::gpu_compute_ppm_( Block * block)
 {
+  if (use_gpu_) {
 
-  EnzoBlock * enzo_block = enzo::block(block);
+    EnzoBlock * enzo_block = enzo::block(block);
+    //------------------------------
+    // Prepare color field parameters
+    //------------------------------
 
-  enzo_float cosmo_a = 1.0, cosmo_dadt=0.0;
+    Field field = enzo_block->data()->field();
+    int nc = field.groups()->size("color");
 
-  EnzoPhysicsCosmology * cosmology = enzo::cosmology();
+    int m = field.dimensions(0);
+    // Initialize color_offsets
+    std::vector<int> color_offsets;
+    std::vector<enzo_float> color_field_list;
 
-  ASSERT ("EnzoMethodPpm::timestep()",
-          "comoving_coordinates enabled but missing EnzoPhysicsCosmology",
-          ! (comoving_coordinates_ && (cosmology == NULL)) );
+    get_color_offsets_(field,nc,m,color_offsets,color_field_list);
 
-  if (comoving_coordinates_) {
+    enzo_float *density {nullptr};
+    enzo_float *internal_energy {nullptr};
+    enzo_float *total_energy {nullptr};
+    enzo_float *velocity_x {nullptr};
+    enzo_float *velocity_y {nullptr};
+    enzo_float *velocity_z {nullptr};
+    enzo_float *acceleration_x {nullptr};
+    enzo_float *acceleration_y {nullptr};
+    enzo_float *acceleration_z {nullptr};
 
-    enzo_float time = (enzo_float)enzo_block->time();
-    cosmology->compute_expansion_factor (&cosmo_a, &cosmo_dadt, time);
+    get_fields_
+      (field,m,
+       &density,
+       &total_energy,
+       &internal_energy,
+       &velocity_x,
+       &velocity_y,
+       &velocity_z,
+       &acceleration_x,
+       &acceleration_y,
+       &acceleration_z);
+
+    // Get fluid properties
+    int idual;
+    enzo_float gamma,dual_eta1,dual_eta2;
+    get_fluid_properties(&gamma,&dual_eta1,&dual_eta2,&idual);
+
+    // Set minimum support
+    enzo_float minimum_support_energy_coefficient = 0;
+    int retval = set_minimum_support_
+      (enzo_block, minimum_support_energy_coefficient,
+       minimum_pressure_support_parameter_, comoving_coordinates_);
+    if (retval == ENZO_FAIL) {
+      ERROR("EnzoMethodPpm::compute()",
+            "set_minimum_support_() returned ENZO_FAIL");
+    }
+
+    // Set field floors
+
+    enzo_float density_floor, pressure_floor;
+    set_field_floors_(field, m, nc,
+                      density, &density_floor, &pressure_floor,
+                      color_field_list);
+
+    // Initialize data structures
+    cuPPMData ppm_data;
+    cuPPMParameter ppm_para;
+    gpu_get_fields_    (block, &ppm_data);
+    gpu_get_parameters_(block, &ppm_para);
+
+    // Call GPU PPM Kernel
+    gpu_ppm_sweeps_(block, ppm_para, ppm_data);
+
+    gpu_put_fields_ (block, &ppm_data);
+
+    // Cleanup data structures
+    gpu_free_fields_ (block, &ppm_data);
 
   }
-
-  enzo_float dtBaryons = ENZO_HUGE_VAL;
-
-  /* Compute the pressure. */
-
-  enzo_float gamma = enzo::fluid_props()->gamma();
-
-  EnzoComputePressure compute_pressure(gamma, comoving_coordinates_);
-  compute_pressure.compute(enzo_block);
-
-  Field field = enzo_block->data()->field();
-
-  int rank = cello::rank();
-
-  enzo_float * density    = field.values("density");
-  enzo_float * velocity_x = field.values("velocity_x");
-  enzo_float * velocity_y = field.values("velocity_y");
-  enzo_float * velocity_z = field.values("velocity_z");
-  enzo_float * pressure =   field.values("pressure");
-
-  /* calculate minimum timestep */
-
-  int pressure_free_int = pressure_free_;
-
-  int mx,my,mz, gx,gy,gz;
-  const int id = field.field_id("density");
-  field.attributes(id,&mx,&my,&mz,&gx,&gy,&gz);
-
-  int ixm = gx;
-  int iym = gy;
-  int izm = gz;
-
-  int ixp = mx - gx - 1;
-  int iyp = my - gy - 1;
-  int izp = mz - gz - 1;
-
-  double hxd,hyd,hzd;
-  enzo_block->cell_width(&hxd,&hyd,&hzd);
-  enzo_float hx=hxd ,hy=hyd, hz=hzd;
-
-  FORTRAN_NAME(calc_dt)(&rank,
-                        &mx, &my, &mz,
-                        &ixm, &ixp, &iym, &iyp, &izm, &izp,
-                        &hx,&hy,&hz,
-                        &gamma, &pressure_free_int, &cosmo_a,
-                        density, pressure,
-                        velocity_x,
-                        velocity_y,
-                        velocity_z,
-                        &dtBaryons);
-
-  TRACE1 ("dtBaryons: %f",dtBaryons);
-
-  dtBaryons *= courant_;
-
-  double dt = dtBaryons;
-
-  return dt;
 }
 
-//======================================================================
+#endif
+
+//----------------------------------------------------------------------
 
 void EnzoMethodPpm::allocate_fluxes_(Block * block,
                                      bool single_flux_array)
@@ -536,7 +529,7 @@ void EnzoMethodPpm::get_color_offsets_
 //----------------------------------------------------------------------
 
 void EnzoMethodPpm::get_fields_
-(Field field, int m,
+(Field field, int m, 
  enzo_float ** density,
  enzo_float ** total_energy,
  enzo_float ** internal_energy,
@@ -579,22 +572,396 @@ void EnzoMethodPpm::get_fields_
 #ifdef CONFIG_USE_CUDA
 
 void EnzoMethodPpm::gpu_get_fields_
-(Field field, int m,
- enzo_float ** gpu_density,
- enzo_float ** gpu_total_energy,
- enzo_float ** gpu_internal_energy,
- enzo_float ** gpu_velocity_x,
- enzo_float ** gpu_velocity_y,
- enzo_float ** gpu_velocity_z,
- enzo_float ** gpu_acceleration_x,
- enzo_float ** gpu_acceleration_y,
- enzo_float ** gpu_acceleration_z)
+(Block * block, cuPPMData * ppm_data)
 {
-  *gpu_density = cello::cuda::allocate_array(m);
-  cello::cuda::print_sum(*gpu_density,m);
+
+  Field field = block->data()->field();
+  const int m = field.dimensions(field.field_id("density"));
+
+  enzo_float gamma = enzo::fluid_props()->gamma();
+  //  EnzoComputePressure compute_pressure(gamma, comoving_coordinates_);
+  //  compute_pressure.compute(block);
+  const int nc = field.groups()->size("color");
+#ifdef SINGLE_ARRAY
+  int count = 39+5*nc;
+  enzo_float * gpu_array = cello::cuda::allocate_array(count*m);
+  cello_float * p = gpu_array;
+
+  gpu_init_field_(ppm_data->d,p,"density",m,field);
+  gpu_init_field_(ppm_data->e,p,"total_energy",m,field);
+  gpu_init_field_(ppm_data->p,p,"pressure",m,field);
+  gpu_init_field_(ppm_data->u,p,"velocity_x",m,field);
+  if (cello::rank() >= 2) {
+    gpu_init_field_(ppm_data->v,p,"velocity_y",m,field);
+  } else {
+    ppm_data->v = cello::cuda::allocate_array(m);
+  }
+  gpu_init_field_(ppm_data->ge,p,"internal_energy",m,field);
+  if (cello::rank() >= 3) {
+    gpu_init_field_(ppm_data->w,p,"velocity_z",m,field);
+  } else {
+    ppm_data->w = cello::cuda::allocate_array(m);
+  }
+
+  ppm_data->df = p; p += m;
+  ppm_data->dls = p; p += m;
+  ppm_data->drs = p; p += m;
+  ppm_data->dslice = p; p += m;
+  ppm_data->ef = p; p += m;
+  ppm_data->eslice = p; p += m;
+  ppm_data->pbar = p; p += m;
+  ppm_data->pls = p; p += m;
+  ppm_data->prs = p; p += m;
+  ppm_data->pslice = p; p += m;
+  ppm_data->ubar = p; p += m;
+  ppm_data->uf = p; p += m;
+  ppm_data->uls = p; p += m;
+  ppm_data->urs = p; p += m;
+  ppm_data->uslice = p; p += m;
+  ppm_data->vf = p; p += m;
+  ppm_data->vls = p; p += m;
+  ppm_data->vrs = p; p += m;
+  ppm_data->vslice = p; p += m;
+  ppm_data->wf = p; p += m;
+  ppm_data->wls = p; p += m;
+  ppm_data->wrs = p; p += m;
+  ppm_data->wslice = p; p += m;
+  //  if (diffusion_) {
+  ppm_data->diffcoef = p; p += m;
+  //  }
+  //  if (flattening_) {
+  ppm_data->flatten = p; p += m;
+  //  }
+
+  //  if (uses_dual_energy_formalism_()) {
+  ppm_data->gef = p; p += m;
+  ppm_data->gels = p; p += m;
+  ppm_data->gers = p; p += m;
+  ppm_data->ges = p; p += m;
+  ppm_data->gesf = p; p += m;
+  ppm_data->geslice = p; p += m;
+  //  }
+  if (nc > 0) {
+    ppm_data->col = p; p = p + nc*m;
+    ppm_data->colf = p; p = p + nc*m;
+    ppm_data->colls = p; p = p + nc*m;
+    ppm_data->colrs = p; p = p + nc*m;
+    ppm_data->colslice = p; p = p + nc*m;
+  }
+  cumalloc ((void **)(&ppm_data->fallback),sizeof(int));
+
+  ASSERT2("EnzoMethodPpm::gpu_get_fields_()",
+          "Field count %d greater than array size %g",
+          count,float(p - gpu_array)/m,
+          count <= float(p - gpu_array));
+#else
+  gpu_init_field_(ppm_data->d,"density",m,field);
+  gpu_init_field_(ppm_data->e,"total_energy",m,field);
+  gpu_init_field_(ppm_data->p,"pressure",m,field);
+  gpu_init_field_(ppm_data->u,"velocity_x",m,field);
+  if (cello::rank() >= 2) {
+    gpu_init_field_(ppm_data->v,"velocity_y",m,field);
+  } else {
+    ppm_data->v = cello::cuda::allocate_array(m);
+  }
+  if (cello::rank() >= 3) {
+    gpu_init_field_(ppm_data->w,"velocity_z",m,field);
+  } else {
+    ppm_data->w = cello::cuda::allocate_array(m);
+  }
+
+  ppm_data->df = cello::cuda::allocate_array(m);
+  ppm_data->dls = cello::cuda::allocate_array(m);
+  ppm_data->drs = cello::cuda::allocate_array(m);
+  ppm_data->dslice = cello::cuda::allocate_array(m);
+  ppm_data->ef = cello::cuda::allocate_array(m);
+  ppm_data->eslice = cello::cuda::allocate_array(m);
+  ppm_data->pbar = cello::cuda::allocate_array(m);
+  ppm_data->pls = cello::cuda::allocate_array(m);
+  ppm_data->prs = cello::cuda::allocate_array(m);
+  ppm_data->pslice = cello::cuda::allocate_array(m);
+  ppm_data->ubar = cello::cuda::allocate_array(m);
+  ppm_data->uf = cello::cuda::allocate_array(m);
+  ppm_data->uls = cello::cuda::allocate_array(m);
+  ppm_data->urs = cello::cuda::allocate_array(m);
+  ppm_data->uslice = cello::cuda::allocate_array(m);
+  ppm_data->vf = cello::cuda::allocate_array(m);
+  ppm_data->vls = cello::cuda::allocate_array(m);
+  ppm_data->vrs = cello::cuda::allocate_array(m);
+  ppm_data->vslice = cello::cuda::allocate_array(m);
+  ppm_data->wf = cello::cuda::allocate_array(m);
+  ppm_data->wls = cello::cuda::allocate_array(m);
+  ppm_data->wrs = cello::cuda::allocate_array(m);
+  ppm_data->wslice = cello::cuda::allocate_array(m);
+  //  if (diffusion_) {
+  ppm_data->diffcoef = cello::cuda::allocate_array(m);
+  //  }
+  //  if (flattening_) {
+  ppm_data->flatten = cello::cuda::allocate_array(m);
+  //  }
+
+  //  if (uses_dual_energy_formalism_()) {
+  ppm_data->ge = cello::cuda::allocate_array(m);
+  ppm_data->gef = cello::cuda::allocate_array(m);
+  ppm_data->gels = cello::cuda::allocate_array(m);
+  ppm_data->gers = cello::cuda::allocate_array(m);
+  ppm_data->ges = cello::cuda::allocate_array(m);
+  ppm_data->gesf = cello::cuda::allocate_array(m);
+  ppm_data->geslice = cello::cuda::allocate_array(m);
+  //  }
+  if (nc > 0) {
+    ppm_data->col = cello::cuda::allocate_array(nc*m);
+    ppm_data->colf = cello::cuda::allocate_array(nc*m);
+    ppm_data->colls = cello::cuda::allocate_array(nc*m);
+    ppm_data->colrs = cello::cuda::allocate_array(nc*m);
+    ppm_data->colslice = cello::cuda::allocate_array(nc*m);
+  }
+  cumalloc ((void **)(&ppm_data->fallback),sizeof(int));
+#endif
 }
 
+void EnzoMethodPpm::gpu_put_fields_
+(Block * block, cuPPMData * ppm_data)
+{
+
+  Field field = block->data()->field();
+  const int m = field.dimensions(field.field_id("density"));
+
+  gpu_copy_field_(ppm_data->d,"density",m,field);
+  gpu_copy_field_(ppm_data->e,"total_energy",m,field);
+  gpu_copy_field_(ppm_data->p,"pressure",m,field);
+  gpu_copy_field_(ppm_data->u,"velocity_x",m,field);
+
+  const int rank = cello::rank();
+
+  if (rank >= 2) {
+    gpu_copy_field_(ppm_data->v,"velocity_y",m,field);
+  }
+  if (rank >= 3) {
+    gpu_copy_field_(ppm_data->w,"velocity_z",m,field);
+  }
+  gpu_copy_field_(ppm_data->ge,"internal_energy",m,field);
+}
+
+//----------------------------------------------------------------------
+
+void EnzoMethodPpm::gpu_get_parameters_
+(Block * block, cuPPMParameter * ppm_para)
+{
+  Field field = block->data()->field();
+  int id =  field.field_id("density");
+  ppm_para->DensNum = field.field_id("density");
+  ppm_para->TENum = field.field_id("total_energy");
+  ppm_para->Vel1Num = field.field_id("velocity_x");
+  ppm_para->Vel2Num = field.field_id("velocity_y");
+  ppm_para->Vel3Num = field.field_id("velocity_z");
+  ppm_para->GENum = field.field_id("internal_energy");
+  ppm_para->MaxNumberOfBaryonFields = field.num_permanent();
+  int mx,my,mz,gx,gy,gz;
+  int m = field.attributes(id,&mx,&my,&mz,&gx,&gy,&gz);
+  ppm_para->GridGlobalStart[0] = 0;
+  ppm_para->GridGlobalStart[1] = 0;
+  ppm_para->GridGlobalStart[2] = 0;
+  ppm_para->GridStartIndex[0] = gx;
+  ppm_para->GridStartIndex[1] = gy;
+  ppm_para->GridStartIndex[2] = gz;
+  ppm_para->GridEndIndex[0] = mx - gx - 1;
+  ppm_para->GridEndIndex[1] = my - gy - 1;
+  ppm_para->GridEndIndex[2] = mz - gz - 1;
+  ppm_para->GridDimension[0] = mx;
+  ppm_para->GridDimension[1] = my;
+  ppm_para->GridDimension[2] = mz;
+  // CkPrintf ("start %d %d %d end %d %d %d size %d %d %d\n",
+  //           ppm_para->GridStartIndex[0],
+  //           ppm_para->GridStartIndex[1],
+  //           ppm_para->GridStartIndex[2],
+  //           ppm_para->GridEndIndex[0],
+  //           ppm_para->GridEndIndex[1],
+  //           ppm_para->GridEndIndex[2],
+  //           ppm_para->GridDimension[0],
+  //           ppm_para->GridDimension[1],
+  //           ppm_para->GridDimension[2]);
+  EnzoBlock * enzo_block = enzo::block(block);
+  enzo_float time = enzo_block->time();
+  enzo_float dt   = enzo_block->dt();
+  enzo_float cosmo_a = compute_cosmo_a_(time,dt);
+
+  int m3[3] = {1,1,1};
+  enzo_float * CellWidthTemp[3];
+  compute_cell_widths_(enzo_block,cosmo_a,m3,CellWidthTemp);
+  ///  @@@
+  ppm_para->dx[0] = CellWidthTemp[0][0];
+  ppm_para->dx[1] = CellWidthTemp[1][0];
+  ppm_para->dx[2] = CellWidthTemp[2][0];
+  for (int dim = 0; dim < MAX_DIMENSION; dim++) {
+    delete [] CellWidthTemp[dim];
+  }
+
+  ppm_para->PPMDiffusionParameter = diffusion_? 1 : 0;
+  ppm_para->PPMFlatteningParameter = flattening_ ? 1 : 0;
+  ppm_para->PPMSteepeningParameter = steepening_ ? 1 : 0;
+  ppm_para->ConservativeReconstruction = 0;
+  ppm_para->PositiveReconstruction = 0;
+  ppm_para->GravityOn = 0;
+  enzo_float gamma,dual_eta1,dual_eta2;
+  int idual;
+  get_fluid_properties(&gamma,&dual_eta1,&dual_eta2,&idual);
+  ppm_para->Gamma = gamma;
+  ppm_para->DualEnergyFormalism = uses_dual_energy_formalism_() ? 1 : 0;
+  ppm_para->DualEnergyFormalismEta1 = dual_eta1;
+  ppm_para->DualEnergyFormalismEta2 = dual_eta2;
+  ppm_para->PressureFree = pressure_free_ ? 1 : 00;
+  enzo_float density_floor, pressure_floor;
+  const int nc = field.groups()->size("color");
+  enzo_float * density = field.values("density");
+  std::vector<enzo_float> color_field_list;
+  set_field_floors_(field, m, nc,
+                    density, &density_floor, &pressure_floor,
+                    color_field_list);
+
+  const EnzoFluidFloorConfig& fluid_floor_config
+    = enzo::fluid_props()->fluid_floor_config();
+  ppm_para->MinimumPressure = fluid_floor_config.has_pressure_floor() ?
+    fluid_floor_config.pressure() : 0.0;;
+
+  ppm_para->RiemannSolver = 5;
+  ppm_para->RiemannSolverFallback = 1;
+  // Color parameters
+  ppm_para->NumberOfColours = nc;
+
+  for (int ic=0; ic<nc; ic++) {
+    const std::string & field_name = field.groups()->item("color",ic);
+    ppm_para->colnum[ic] = field.field_id(field_name);
+  }
+}
+
+//----------------------------------------------------------------------
+
+void EnzoMethodPpm::gpu_free_fields_ (Block * block , cuPPMData * ppm_data)
+{
+  Field field = block->data()->field();
+
+#ifdef SINGLE_ARRAY
+  cello::cuda::deallocate_array(ppm_data->d);
+  cufree (ppm_data->fallback);
+  ppm_data->fallback=nullptr;
+#else
+  cello::cuda::deallocate_array(ppm_data->d);
+  cello::cuda::deallocate_array(ppm_data->e);
+  cello::cuda::deallocate_array(ppm_data->p);
+  cello::cuda::deallocate_array(ppm_data->u);
+  cello::cuda::deallocate_array(ppm_data->v);
+  cello::cuda::deallocate_array(ppm_data->w);
+
+  cello::cuda::deallocate_array(ppm_data->df);
+  cello::cuda::deallocate_array(ppm_data->dls);
+  cello::cuda::deallocate_array(ppm_data->drs);
+  cello::cuda::deallocate_array(ppm_data->dslice);
+  cello::cuda::deallocate_array(ppm_data->ef);
+  cello::cuda::deallocate_array(ppm_data->eslice);
+  cello::cuda::deallocate_array(ppm_data->pbar);
+  cello::cuda::deallocate_array(ppm_data->pls);
+  cello::cuda::deallocate_array(ppm_data->prs);
+  cello::cuda::deallocate_array(ppm_data->pslice);
+  cello::cuda::deallocate_array(ppm_data->ubar);
+  cello::cuda::deallocate_array(ppm_data->uf);
+  cello::cuda::deallocate_array(ppm_data->uls);
+  cello::cuda::deallocate_array(ppm_data->urs);
+  cello::cuda::deallocate_array(ppm_data->uslice);
+  cello::cuda::deallocate_array(ppm_data->vf);
+  cello::cuda::deallocate_array(ppm_data->vls);
+  cello::cuda::deallocate_array(ppm_data->vrs);
+  cello::cuda::deallocate_array(ppm_data->vslice);
+  cello::cuda::deallocate_array(ppm_data->wf);
+  cello::cuda::deallocate_array(ppm_data->wls);
+  cello::cuda::deallocate_array(ppm_data->wrs);
+  cello::cuda::deallocate_array(ppm_data->wslice);
+  //  if (diffusion_) {
+    cello::cuda::deallocate_array(ppm_data->diffcoef);
+    //  }
+    //  if (flattening_) {
+    cello::cuda::deallocate_array(ppm_data->flatten);
+    //  }
+
+  //  if (uses_dual_energy_formalism_()) {
+    cello::cuda::deallocate_array(ppm_data->ge);
+    cello::cuda::deallocate_array(ppm_data->gef);
+    cello::cuda::deallocate_array(ppm_data->gels);
+    cello::cuda::deallocate_array(ppm_data->gers);
+    cello::cuda::deallocate_array(ppm_data->ges);
+    cello::cuda::deallocate_array(ppm_data->gesf);
+    cello::cuda::deallocate_array(ppm_data->geslice);
+    //  }
+  const int nc = field.groups()->size("color");
+  if (nc > 0) {
+    cello::cuda::deallocate_array(ppm_data->col);
+    cello::cuda::deallocate_array(ppm_data->colf);
+    cello::cuda::deallocate_array(ppm_data->colls);
+    cello::cuda::deallocate_array(ppm_data->colrs);
+    cello::cuda::deallocate_array(ppm_data->colslice);
+  }
+  cufree (ppm_data->fallback);
+  ppm_data->fallback = nullptr;
 #endif
+}
+
+//----------------------------------------------------------------------
+
+void EnzoMethodPpm::gpu_ppm_sweeps_
+(Block * block,
+ cuPPMParameter & ppm_para,
+ cuPPMData & ppm_data)
+{
+  const int cycle = block->state()->cycle();
+  const int rank = cello::rank();
+  const int is0 = cycle % rank;
+
+  int mx,my,mz;
+  Field field = block->data()->field();
+  const int m = field.dimensions(field.field_id("density"),&mx,&my,&mz);
+
+  enzo_float dt   = block->dt();
+
+    // CkPrintf ("DEBUG_TIME_CELL %g  %g %g %g\n",
+    //           dt,
+    //           ppm_para.dx[0],
+    //           ppm_para.dx[1],
+    //           ppm_para.dx[2]);
+
+  for (int is = is0; is < is0+rank; is++) {
+
+    // X-axis sweep
+    if ((is % rank == 0) && mx > 1) {
+      cello_float * dg = ppm_data.d;
+      cuPPMSweep(ppm_data, ppm_para, dt, 0);
+      // cuPPMSaveSubgridFluxes(SubgridFluxes, NumberOfSubgrids, 
+      //                        GridGlobalStart, ppm_data, ppm_para, 0);
+    }
+    // Y-axis sweep
+    if ((is % rank == 1) && my > 1) {
+      cuPPMSweep(ppm_data, ppm_para, dt, 1);
+      // cuPPMSaveSubgridFluxes(SubgridFluxes, NumberOfSubgrids, 
+      //                        GridGlobalStart, ppm_data, ppm_para, 1);
+    }
+    // Update in z-direction
+    if ((is % rank == 2) && mz > 1) {
+      cuPPMSweep(ppm_data, ppm_para, dt, 2);
+      // cuPPMSaveSubgridFluxes(SubgridFluxes, NumberOfSubgrids, 
+      //                        GridGlobalStart, ppm_data, ppm_para, 2);
+    }
+  }
+
+#ifdef ECUDA
+  // if (UseCUDA != 0) {
+  //   cuPPMGetBaryon(ppm_data, ppm_para, BaryonField);
+  //   cuppm_destroy(PPMData, ppm_para);
+  // }
+#endif
+
+
+}
+#endif
+
 //----------------------------------------------------------------------
 
 void EnzoMethodPpm::get_fluid_properties
@@ -631,18 +998,9 @@ int EnzoMethodPpm::set_minimum_support_
 
     /* Compute cosmology factors. */
 
-    enzo_float cosmo_a = 1.0, cosmo_dadt = 0.0;
-
-    EnzoPhysicsCosmology * cosmology = enzo::cosmology();
-
-    ASSERT ("EnzoMethodPpm::set_minimum_support_()",
-            "comoving_coordinates enabled but missing EnzoPhysicsCosmology",
-            ! (comoving_coordinates && (cosmology == NULL)) );
-
-    if (comoving_coordinates) {
-          cosmology ->compute_expansion_factor
-            (&cosmo_a, &cosmo_dadt, block->state()->time());
-    }
+    enzo_float time = block->time();
+    enzo_float dt   = block->dt();
+    enzo_float cosmo_a = compute_cosmo_a_(time,dt);
 
     /* Determine the size of the grids. */
 
@@ -690,6 +1048,7 @@ int EnzoMethodPpm::set_minimum_support_
     //       clarifying comment!
 
     const enzo_float gamma = enzo::fluid_props()->gamma();
+
     enzo_float CosmoFactor = 1.0/cosmo_a;
     minimum_support_energy_coefficient =
       enzo::grav_constant_codeU() / (cello::pi * (gamma*(gamma-1.0))) *
@@ -698,22 +1057,9 @@ int EnzoMethodPpm::set_minimum_support_
 
     /* PPM: set GE. */
 
-    const EnzoDualEnergyConfig& de_config
-        = enzo::fluid_props()->dual_energy_config();
-    bool uses_dual_energy_formalism;
-    if (de_config.bryan95_formulation()){
-      uses_dual_energy_formalism = true;
-    } else if (de_config.is_disabled()){
-      uses_dual_energy_formalism = false;
-    } else { // de_config.modern_formulation() == true
-      // it's unlikely that there would be issues, but raise error to be safe
-      ERROR("EnzoMethodPpm::set_minimum_support_()",
-            "the method is untested with this formulation of the dual "
-            "energy formalism");
-      uses_dual_energy_formalism = true;
-    }
+    const bool l_dual_energy = uses_dual_energy_formalism_();
 
-    if (uses_dual_energy_formalism) {
+    if (l_dual_energy) {
       for (i = 0; i < size; i++)
         internal_energy[i] = std::max
           (internal_energy[i],
@@ -733,6 +1079,27 @@ int EnzoMethodPpm::set_minimum_support_
     }
   } // end: if (field.num_permanent() > 0)
   return ENZO_SUCCESS;
+}
+
+//----------------------------------------------------------------------
+
+bool EnzoMethodPpm::uses_dual_energy_formalism_()
+{
+  const EnzoDualEnergyConfig& de_config
+    = enzo::fluid_props()->dual_energy_config();
+  bool l_dual = false;
+  if (de_config.bryan95_formulation()) {
+    l_dual = true;
+  } else if (de_config.is_disabled()) {
+    l_dual = false;
+  } else { // de_config.modern_formulation() == true
+    // it's unlikely that there would be issues, but raise error to be safe
+    ERROR("EnzoMethodPpm::set_minimum_support_()",
+          "the method is untested with this formulation of the dual "
+          "energy formalism");
+    l_dual = true;
+  }
+  return l_dual;
 }
 
 //----------------------------------------------------------------------
@@ -869,5 +1236,135 @@ void EnzoMethodPpm::prepare_array_
       }
     }
   }
-
 }
+
+//----------------------------------------------------------------------
+
+double EnzoMethodPpm::timestep ( Block * block ) throw()
+{
+
+  EnzoBlock * enzo_block = enzo::block(block);
+
+  enzo_float time = enzo_block->time();
+  enzo_float dt   = enzo_block->dt();
+  enzo_float cosmo_a = compute_cosmo_a_(time,dt);
+
+  enzo_float dtBaryons = ENZO_HUGE_VAL;
+
+  /* Compute the pressure. */
+
+  enzo_float gamma = enzo::fluid_props()->gamma();
+  EnzoComputePressure compute_pressure(gamma, comoving_coordinates_);
+  compute_pressure.compute(enzo_block);
+
+  Field field = enzo_block->data()->field();
+
+  enzo_float * density    = field.values("density");
+  enzo_float * velocity_x = field.values("velocity_x");
+  enzo_float * velocity_y = field.values("velocity_y");
+  enzo_float * velocity_z = field.values("velocity_z");
+  enzo_float * pressure =   field.values("pressure");
+
+  /* calculate minimum timestep */
+
+  int pressure_free_int = pressure_free_;
+
+  int mx,my,mz, gx,gy,gz;
+  const int id = field.field_id("density");
+  field.attributes(id,&mx,&my,&mz,&gx,&gy,&gz);
+
+  int ixm = gx;
+  int iym = gy;
+  int izm = gz;
+
+  int ixp = mx - gx - 1;
+  int iyp = my - gy - 1;
+  int izp = mz - gz - 1;
+
+  double hxd,hyd,hzd;
+  enzo_block->cell_width(&hxd,&hyd,&hzd);
+  enzo_float hx=hxd ,hy=hyd, hz=hzd;
+
+  int rank = cello::rank();
+
+  FORTRAN_NAME(calc_dt)(&rank,
+                        &mx, &my, &mz,
+                        &ixm, &ixp, &iym, &iyp, &izm, &izp,
+                        &hx,&hy,&hz,
+                        &gamma, &pressure_free_int, &cosmo_a,
+                        density, pressure,
+                        velocity_x,
+                        velocity_y,
+                        velocity_z,
+                        &dtBaryons);
+
+  TRACE1 ("dtBaryons: %f",dtBaryons);
+
+  dtBaryons *= courant_;
+
+  return dtBaryons;
+}
+
+void EnzoMethodPpm::compute_cell_widths_
+(EnzoBlock * enzo_block, enzo_float cosmo_a,
+ int m3[3], enzo_float * CellWidthTemp[3])
+{
+  double h3[3];
+  enzo_block->cell_width(h3,h3+1,h3+2);
+
+  const int rank = cello::rank();
+  for (int dim = 0; dim < MAX_DIMENSION; dim++) {
+    CellWidthTemp[dim] = new enzo_float [m3[dim]];
+    if (dim < rank) {
+      for (int i=0; i<m3[dim]; i++)
+        CellWidthTemp[dim][i] = (cosmo_a*h3[dim]);
+    } else {
+      for (int i=0; i<m3[dim]; i++)
+        CellWidthTemp[dim][i] = 1.0;
+    }
+  }
+}
+
+enzo_float EnzoMethodPpm::compute_cosmo_a_(enzo_float time, enzo_float dt)
+{
+  enzo_float cosmo_a = 1.0, cosmo_dadt = 0.0;
+  EnzoPhysicsCosmology * cosmology = enzo::cosmology();
+  if (comoving_coordinates_) {
+    cosmology->compute_expansion_factor(&cosmo_a, &cosmo_dadt, time+0.5*dt);
+  }
+  return cosmo_a;
+}
+//----------------------------------------------------------------------
+
+#ifdef CONFIG_USE_CUDA
+
+void EnzoMethodPpm::gpu_init_field_
+( enzo_float *& gpu_array,
+  const std::string & field_name,int m, Field field )
+{
+  gpu_array = cello::cuda::allocate_array(m);
+  enzo_float * cpu_array = field.values(field_name);
+  cello::cuda::cpu_to_gpu(cpu_array,gpu_array,m);
+}
+
+void EnzoMethodPpm::gpu_init_field_
+( enzo_float *& gpu_array, enzo_float *& p,
+  const std::string & field_name,int m, Field field )
+{
+  gpu_array = p;
+  enzo_float * cpu_array = field.values(field_name);
+  cello::cuda::cpu_to_gpu(cpu_array,gpu_array,m);
+  p += m;
+}
+
+void EnzoMethodPpm::gpu_copy_field_
+( enzo_float *& gpu_array,
+  const std::string & field_name,int m, Field field )
+{
+  enzo_float * cpu_array = field.values(field_name);
+  cello::cuda::gpu_to_cpu(gpu_array,cpu_array,m);
+}
+
+#endif
+
+//======================================================================

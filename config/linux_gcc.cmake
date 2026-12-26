@@ -6,20 +6,22 @@ if(NOT __processedUserDefaults)
   message(STATUS "Loading machine configuration for generic Linux machine with GCC stack.\n")
 
   # Setting compilers
-  set(CMAKE_CXX_COMPILER g++ CACHE STRING "")
+#  set(CMAKE_CXX_COMPILER g++ CACHE STRING "")
+  set(CMAKE_CXX_COMPILER /usr/local/cuda/bin/nvcc CACHE STRING "")
   set(CMAKE_C_COMPILER gcc CACHE STRING "")
   set(CMAKE_Fortran_COMPILER gfortran CACHE STRING "")
   # Note (12/2021): passing -march=native to gfortran seems to slow down the
   # PPM solver
   set(CMAKE_Fortran_FLAGS "-ffixed-line-length-132" CACHE STRING "Default Fortran flags")
 
-  set(__ARCH_C_OPT_FLAGS "-O3 -Wall -g ")
+  set(__ARCH_C_OPT_FLAGS "-O3 -g ")
+  set(__ARCH_CXX_OPT_FLAGS "-O3 -g ")
 
   #  -fsanitize=address -fsanitize=leak -Wall -Wshadow -Wconversion -Wpedantic
   set(CMAKE_C_FLAGS_RELEASE "${__ARCH_C_OPT_FLAGS}")
   set(CMAKE_C_FLAGS_RELWITHDEBINFO "-g ${__ARCH_C_OPT_FLAGS}")
-  set(CMAKE_CXX_FLAGS_RELEASE "${__ARCH_C_OPT_FLAGS}")
-  set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-g ${__ARCH_C_OPT_FLAGS}")
+  set(CMAKE_CXX_FLAGS_RELEASE "${__ARCH_CXX_OPT_FLAGS}")
+  set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-g ${__ARCH_CXX_OPT_FLAGS}")
 
 # these flag(s) are currently only used when using openmp-simd optimizations
   # (to specify available/prefered instruction sets).
@@ -30,7 +32,7 @@ if(NOT __processedUserDefaults)
   # add optional flags to C and C++ compilers that provide useful warnings
   # (also add flag to unroll loops - this flag would also be enabled anyways
   # when OPTIMIZE_FP=TRUE)
-  set(CMAKE_C_FLAGS "-Wall -funroll-loops" CACHE STRING "Default C flags")
+  set(CMAKE_C_FLAGS "" CACHE STRING "Default C flags")
   set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS}" CACHE STRING "Default C++ flags")
 
   # Setting package paths (e.g., Grackle) - (meant for personal machine files)

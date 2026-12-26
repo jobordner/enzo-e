@@ -431,20 +431,16 @@ static void divide_flux_corrected_cells_by_density_
 void MethodFluxCorrect::flux_correct_(Block * block)
 {
 
-  Field field = block->data()->field();
   FluxData * flux_data = block->data()->flux_data();
   const int nf = flux_data->num_fields();
 
   // Perform flux-correction
-  if (enable_ && block->is_leaf()) {
-    if (nf  == 0){
-      return;
-    }
+  if (enable_ && block->is_leaf() && nf > 0) {
 
     const int level = block->level();
-
     const int rank = cello::rank();
 
+    Field field = block->data()->field();
     int gx,gy,gz;
     field.ghost_depth (0,&gx,&gy,&gz);
 
