@@ -33,7 +33,6 @@ EnzoMethodBalance::EnzoMethodBalance()
   cello::define_field("density");
 
   Refresh * refresh = cello::refresh(ir_post_);
-  refresh->add_field("density");
 }
 
 //----------------------------------------------------------------------

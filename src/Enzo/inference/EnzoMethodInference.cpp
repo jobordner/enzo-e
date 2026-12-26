@@ -60,8 +60,6 @@ EnzoMethodInference::EnzoMethodInference
 
   // Initialize default Refresh object
   Refresh * refresh = cello::refresh(ir_post_);
-  // BUG WORKAROUND: add a field to bypass hang bug
-  refresh->add_field("density");
 
   // Create Level Array & broadcast proxy to other Simulation objects
   if (CkMyPe() == 0) {

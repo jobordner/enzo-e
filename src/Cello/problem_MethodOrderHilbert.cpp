@@ -30,7 +30,6 @@ MethodOrderHilbert::MethodOrderHilbert(bool quantize) throw ()
     is_weight_child_(-1)
 {
   Refresh * refresh = cello::refresh(ir_post_);
-  refresh->add_field("density");
 
   /// Create Scalar data for ordering index
   const int n = cello::num_children();

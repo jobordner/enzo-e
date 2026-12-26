@@ -30,7 +30,6 @@ EnzoMethodCheck::EnzoMethodCheck
     include_ghosts_(include_ghosts)
 {
   Refresh * refresh = cello::refresh(ir_post_);
-  refresh->add_field("density");
   // Create IO writer
   if (CkMyPe() == 0) {
 

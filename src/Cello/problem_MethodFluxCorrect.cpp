@@ -241,8 +241,14 @@ void MethodFluxCorrect::compute_continue_sum_fields
       if (block->state()->cycle() == 0) {
         field_sum_0_[i_f] = field_sum_[i_f];
       }
-      const double digits =
-        -log10(cello::err_rel(field_sum_0_[i_f],field_sum_[i_f]));
+      // const double digits =
+      //   -log10(cello::err_rel(field_sum_0_[i_f],field_sum_[i_f]));
+
+      const int max_digits = std::numeric_limits<cello_float>::digits10;
+      double err = cello::err_rel(field_sum_0_[i_f],field_sum_[i_f]);
+      const double digits = (err != 0) ?
+        -log10(err) : max_digits;
+
       const std::string& field_name = field.field_name(index_field);
       cello::monitor()->print
         ("Method", "Field %s sum %20.16Le conserved to %g digits of %d",
@@ -253,7 +259,7 @@ void MethodFluxCorrect::compute_continue_sum_fields
 
       auto search = min_digits_map_.find(field_name);
       if (search != min_digits_map_.end()){
-        const double& min_digits = search->second;
+        const double& min_digits = std::min(double(max_digits),search->second);
         std::string test_name = "MethodFluxCorrect prec: " + field_name;
         unit_func(test_name.c_str());
         unit_assert (digits >= min_digits);

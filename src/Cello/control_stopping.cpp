@@ -250,13 +250,15 @@ std::vector<double> Block::stopping_dt_level_
 
   // Apply max_level_dt_ratio to limit timestep ratios between levels
   double max_ratio = cello::config()->timestep_max_level_dt_ratio;
-  int level_dt_min = std::distance
-    (dt_level.begin(),std::min_element (dt_level.begin(),dt_level.end()));
-  double dt_min = *std::min_element (dt_level.begin(),dt_level.end());
-  int level = 0;
-  for (auto & dt : dt_level) {
-    dt = std::min(dt,dt_min*std::pow(max_ratio,level_dt_min - level));
-    level++;
+  if (max_ratio < std::numeric_limits<double>::max()) {
+    int level_dt_min = std::distance
+      (dt_level.begin(),std::min_element (dt_level.begin(),dt_level.end()));
+    double dt_min = *std::min_element (dt_level.begin(),dt_level.end());
+    int level = 0;
+    for (auto & dt : dt_level) {
+      dt = std::min(dt,dt_min*std::pow(max_ratio,level_dt_min - level));
+      level++;
+    }
   }
 
   // adjust level timesteps to align with any scheduled output times
@@ -324,7 +326,7 @@ std::vector<double> Block::stopping_dt_level_
 
   // Reduce level timesteps to not overshoot time stopping criteria
   double time_stop = cello::stopping()->stop_time();
-  level = 0;
+  int level = 0;
   for (auto & dt : dt_level) {
     double time_curr = state_->time(level++);
     dt = std::min (dt, (time_stop - time_curr));
