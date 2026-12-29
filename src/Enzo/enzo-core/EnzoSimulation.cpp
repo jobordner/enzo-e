@@ -13,7 +13,7 @@
 #include "charm_mesh.hpp"
 
 #include "simulation.hpp"
-
+#include "Enzo/gpu/gpu.hpp"
 //----------------------------------------------------------------------
 
 CProxy_EnzoSimulation proxy_enzo_simulation;
@@ -141,6 +141,10 @@ void EnzoSimulation::initialize() throw()
 
   // Call initialize() on base Simulation class
   Simulation::initialize();
+
+#ifdef CONFIG_USE_CUDA
+  InitGPU(CkMyPe());
+#endif
 
   // Initialize Field attributes
   init_field_properties_();

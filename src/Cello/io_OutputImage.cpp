@@ -610,7 +610,7 @@ double OutputImage::mesh_color_(const Block * block, int level) const
   if (mesh_color_type_ == mesh_color_level) {
     value = 1.0*(level+1)/(max_level_+1);
   } else if (mesh_color_type_ == mesh_color_process) {
-    value = (CkMyPe())/(CkNumPes()-1.0);
+    value = (CkNumPes() > 1) ? (CkMyPe())/(CkNumPes()-1.0) : 0.5;
   } else if (mesh_color_type_ == mesh_color_age) {
     const int age = block->age(); 
     value = 1.0 / (0.01*age + 1.0);
